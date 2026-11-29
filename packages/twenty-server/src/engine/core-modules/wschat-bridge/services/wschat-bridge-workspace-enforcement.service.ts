@@ -96,6 +96,9 @@ export class WschatBridgeWorkspaceEnforcementService {
       label: adminRoleLabel?.trim(),
     });
 
+    const memberRoleFixed =
+      await this.rolesService.closeMemberAgentChatChannels(workspace.id);
+
     const { convertedAdmins, unexpectedRoles } = await this.convertHumanAdmins(
       workspace,
       companyAdminRole.roleId,
@@ -132,6 +135,7 @@ export class WschatBridgeWorkspaceEnforcementService {
       serviceUserAdded,
       adminRoleCreated: companyAdminRole.created,
       adminRoleFlagsFixed: companyAdminRole.fixed,
+      memberRoleFixed,
       convertedAdmins,
       unexpectedRoles,
       settingsFixed,

@@ -111,7 +111,8 @@ export const renderWschatVisibilitySql = (
       case 'listContains':
         parameters[node.parameterName] = node.value;
 
-        return `CAST(:${node.parameterName} AS text) = ANY(${quote(node.column)})`;
+        // Containment, not "= ANY(column)": only @> can use the GIN index of the array
+        return `${quote(node.column)} @> ARRAY[CAST(:${node.parameterName} AS text)]`;
       case 'inList':
         parameters[node.parameterName] = node.value;
 

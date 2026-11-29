@@ -17,12 +17,34 @@ import { ObjectRecordEventPublisher } from 'src/engine/subscriptions/object-reco
 
 // The hook in ObjectRecordEventPublisher.processObjectRecordStreamEvents (WSCHAT.md): a subscribed employee's
 // stream never receives a hidden conversation's event
-const VISIBLE = {
-  id: 'visible',
+const FACTS = {
   wschatReady: true,
+  wschatGroupKey: null,
+  wschatHandoffId: null,
+  wschatQueueOpen: false,
+  wschatQueueId: null,
+};
+const VISIBLE = {
+  ...FACTS,
+  id: 'visible',
   wschatAssigneeId: MEMBER_ACCESS.membershipId,
 };
-const HIDDEN = { id: 'hidden', wschatReady: true, wschatAssigneeId: 'other' };
+const HIDDEN = { ...FACTS, id: 'hidden', wschatAssigneeId: 'other' };
+
+// Upstream's own filter, standing in for a role that cannot read the assignee fact: it strips the field
+const filterReadableEvents = jest.fn(
+  async ({ events }: { events: ObjectRecordEvent[] }) =>
+    events.map((readableEvent) => ({
+      ...readableEvent,
+      properties: {
+        ...readableEvent.properties,
+        after: {
+          ...(readableEvent.properties as { after: object }).after,
+          wschatAssigneeId: undefined,
+        },
+      },
+    })),
+);
 
 const publishToStream = async (
   visibility: WschatRecordVisibility | undefined,
@@ -70,11 +92,7 @@ const publishToStream = async (
         .mockRejectedValue(new Error('not needed')),
     } as never,
     {} as never,
-    {
-      filterReadableEvents: jest.fn(
-        async ({ eventBatch }) => eventBatch.events,
-      ),
-    } as never,
+    { filterReadableEvents } as never,
     {} as never,
     { resolve: jest.fn().mockResolvedValue(subscriberAuthContext) } as never,
     new WschatRecordEventVisibilityService(
@@ -108,12 +126,20 @@ const publishToStream = async (
 
 describe('WSChat record visibility in realtime record events', () => {
   beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation());
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    filterReadableEvents.mockClear();
+  });
 
-  it("keeps a hidden conversation's change away from the employee's stream", async () => {
+  it("keeps a hidden conversation's change away from the employee's stream, judged before fields are stripped", async () => {
     await expect(publishToStream(buildTestVisibility())).resolves.toEqual([
       'visible',
     ]);
+    expect(
+      filterReadableEvents.mock.calls[0][0].events.map(
+        ({ recordId }: { recordId: string }) => recordId,
+      ),
+    ).toEqual(['visible']);
   });
 
   it('streams every change to a subscriber the rule does not apply to', async () => {

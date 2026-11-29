@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
+import { isObject } from '@sniptt/guards';
 import { type ObjectRecordEvent } from 'twenty-shared/database-events';
 import { isDefined } from 'twenty-shared/utils';
 import { In } from 'typeorm';
@@ -13,7 +14,10 @@ import {
   isWschatVisibilityObject,
   type WschatVisibilityForeignKey,
 } from 'src/engine/core-modules/wschat-bridge/utils/find-wschat-visibility-objects.util';
-import { evaluateWschatVisibility } from 'src/engine/core-modules/wschat-bridge/utils/wschat-visibility-expression.util';
+import {
+  collectWschatVisibilityColumns,
+  evaluateWschatVisibility,
+} from 'src/engine/core-modules/wschat-bridge/utils/wschat-visibility-expression.util';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
@@ -29,9 +33,28 @@ const deliveredRecord = ({
     ('before' in properties ? properties.before : undefined) ??
     {}) as Record<string, unknown>;
 
-// Realtime record events for one subscriber: the same rule as the queries, so a hidden record's change never
-// reaches that employee's browser. Our objects are judged in memory from the event's record; any other object
-// pointing at them is checked against the database as the subscriber
+const copyRecord = (record: unknown) =>
+  isObject(record) ? { ...record } : record;
+
+// Upstream enriches the delivered records with relations in place; a copy per subscriber keeps one stream's
+// relations out of another's payload
+const copyEvent = <TEvent extends ObjectRecordEvent>(event: TEvent): TEvent =>
+  ({
+    ...event,
+    properties: {
+      ...event.properties,
+      ...('before' in event.properties
+        ? { before: copyRecord(event.properties.before) }
+        : {}),
+      ...('after' in event.properties
+        ? { after: copyRecord(event.properties.after) }
+        : {}),
+    },
+  }) as TEvent;
+
+// Realtime record events for one subscriber, judged on the full records before upstream strips the fields his
+// role cannot read: the same rule as the queries, a missing fact or link counting as hidden. Our objects are
+// judged in memory; any other object pointing at them is checked against the database as the subscriber
 @Injectable()
 export class WschatRecordEventVisibilityService {
   private readonly logger = new Logger(WschatRecordEventVisibilityService.name);
@@ -41,7 +64,19 @@ export class WschatRecordEventVisibilityService {
     private readonly workspaceOrmManager: WorkspaceOrmManager,
   ) {}
 
-  async filterVisibleEvents<TEvent extends ObjectRecordEvent>({
+  // Always copies, so the result is the subscriber's own
+  async filterVisibleEvents<TEvent extends ObjectRecordEvent>(args: {
+    workspaceId: string;
+    objectMetadata: FlatObjectMetadata;
+    flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
+    flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
+    events: TEvent[];
+    resolveSubscriberAuthContext: () => Promise<WorkspaceAuthContext>;
+  }): Promise<TEvent[]> {
+    return (await this.selectVisibleEvents(args)).map(copyEvent);
+  }
+
+  private async selectVisibleEvents<TEvent extends ObjectRecordEvent>({
     workspaceId,
     objectMetadata,
     flatObjectMetadataMaps,
@@ -65,6 +100,7 @@ export class WschatRecordEventVisibilityService {
     ) {
       return events;
     }
+
     const isOwnObject = isWschatVisibilityObject(objectIds, objectMetadata.id);
     const foreignKeys = isOwnObject
       ? []
@@ -98,9 +134,16 @@ export class WschatRecordEventVisibilityService {
       );
 
       if (isDefined(ownRule)) {
-        return events.filter((event) =>
-          evaluateWschatVisibility(ownRule, deliveredRecord(event)),
-        );
+        const ruleColumns = collectWschatVisibilityColumns(ownRule);
+
+        return events.filter((event) => {
+          const record = deliveredRecord(event);
+
+          return (
+            ruleColumns.every((column) => column in record) &&
+            evaluateWschatVisibility(ownRule, record)
+          );
+        });
       }
 
       const visibleTargetIds = await this.findVisibleTargetIds({
@@ -110,13 +153,18 @@ export class WschatRecordEventVisibilityService {
         events,
       });
 
-      return events.filter((event) =>
-        foreignKeys.every(({ joinColumnName }) => {
-          const targetId = deliveredRecord(event)[joinColumnName];
+      return events.filter((event) => {
+        const record = deliveredRecord(event);
 
-          return !isDefined(targetId) || visibleTargetIds.has(String(targetId));
-        }),
-      );
+        return foreignKeys.every(({ joinColumnName }) => {
+          const targetId = record[joinColumnName];
+
+          return (
+            joinColumnName in record &&
+            (targetId === null || visibleTargetIds.has(String(targetId)))
+          );
+        });
+      });
     } catch (error) {
       // Fail closed: a subscriber that cannot be resolved gets none of these events
       this.logger.warn(

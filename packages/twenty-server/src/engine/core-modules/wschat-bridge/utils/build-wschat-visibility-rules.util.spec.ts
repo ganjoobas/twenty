@@ -302,7 +302,7 @@ describe('buildWschatCallVisibility', () => {
     expect(
       renderWschatVisibilitySql(buildWschatCallVisibility(ACCESS), 'call'),
     ).toEqual({
-      sql: '("call"."wschatOpenToAll" IS TRUE OR CAST(:wschatMembershipId AS text) = ANY("call"."wschatViewerIds"))',
+      sql: '("call"."wschatOpenToAll" IS TRUE OR "call"."wschatViewerIds" @> ARRAY[CAST(:wschatMembershipId AS text)])',
       parameters: { wschatMembershipId: ME },
     });
   });

@@ -95,7 +95,7 @@ describe('WschatRecordVisibilityService', () => {
   beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation());
   afterEach(() => jest.restoreAllMocks());
 
-  it.each<RoleName>(['admin', 'companyAdmin', 'customReadAll'])(
+  it.each<RoleName>(['admin', 'companyAdmin'])(
     'does not filter an employee with the %s role',
     async (roleName) => {
       const { service, find } = buildService({ roleName });
@@ -107,7 +107,12 @@ describe('WschatRecordVisibilityService', () => {
     },
   );
 
-  it.each<RoleName | undefined>(['member', 'customRestricted', undefined])(
+  it.each<RoleName | undefined>([
+    'member',
+    'customReadAll',
+    'customRestricted',
+    undefined,
+  ])(
     'filters an employee with the %s role by his stored access',
     async (roleName) => {
       const { service, find } = buildService({ roleName });

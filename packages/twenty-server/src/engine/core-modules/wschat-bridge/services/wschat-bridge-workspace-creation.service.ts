@@ -17,6 +17,7 @@ import { type WschatBridgeCreateWorkspaceInput } from 'src/engine/core-modules/w
 import { type WschatBridgeCreateWorkspaceResultDTO } from 'src/engine/core-modules/wschat-bridge/dtos/wschat-bridge-workspace.dto';
 import { WSCHAT_BRIDGE_COMPANY_ADMIN_ROLE } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-managed-roles.constant';
 import { WschatBridgeManagedRoleService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-managed-role.service';
+import { WschatBridgeRolesService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-roles.service';
 import { WschatBridgeMemberUpsertService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-member-upsert.service';
 import { WschatBridgeOnboardingService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-onboarding.service';
 import { WschatBridgeActionsTargetService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-actions-target.service';
@@ -65,6 +66,7 @@ export class WschatBridgeWorkspaceCreationService {
     private readonly serviceUserService: WschatBridgeServiceUserService,
     private readonly workspaceSettingsService: WschatBridgeWorkspaceSettingsService,
     private readonly managedRoleService: WschatBridgeManagedRoleService,
+    private readonly rolesService: WschatBridgeRolesService,
     private readonly memberUpsertService: WschatBridgeMemberUpsertService,
     private readonly onboardingService: WschatBridgeOnboardingService,
     private readonly dataModelService: WschatBridgeDataModelService,
@@ -347,6 +349,8 @@ export class WschatBridgeWorkspaceCreationService {
       role: WSCHAT_BRIDGE_COMPANY_ADMIN_ROLE,
       label: input.adminRoleLabel?.trim(),
     });
+
+    await this.rolesService.closeMemberAgentChatChannels(workspace.id);
 
     // The company's own admin joins like any member WSChat adds later
     await this.memberUpsertService.upsertMember(workspace.id, {

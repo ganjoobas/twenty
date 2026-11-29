@@ -11,6 +11,7 @@ import {
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { isWschatRecordReadable } from 'src/engine/core-modules/wschat-bridge/utils/is-wschat-record-readable.util';
 
 const PERSON_OBJECT_NAME_SINGULAR = 'person';
 
@@ -49,6 +50,18 @@ export class RelatedPersonIdsService {
     });
 
     if (relationPaths.length === 0) {
+      return [];
+    }
+
+    // WSChat fork: a conversation or call the employee does not see reads as missing (WSCHAT.md)
+    if (
+      !(await isWschatRecordReadable({
+        workspaceOrmManager: this.workspaceOrmManager,
+        flatObjectMetadataMaps,
+        objectNameSingular,
+        recordId,
+      }))
+    ) {
       return [];
     }
 

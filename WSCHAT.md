@@ -31,23 +31,32 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   of the main conversation and call views while untouched, and appends WSChat
   columns to the main people and company views.
 - Record visibility (bridge README, "Record visibility"): an ordinary employee
-  sees in conversations and calls exactly what WSChat shows him, with our own
-  rule; upstream's enterprise row-level permissions are not used. Upstream
-  edits, all in AGPL files:
-  - `twenty-orm/repository/workspace-repository.ts`,
-    `applyRowLevelPermissionPredicateForAlias`: one call to the bridge's
-    `buildWschatRecordVisibilityCondition` per alias (reads, writes, joins),
-    and in `validateWriteIsPermitted` one call to `assertWschatWriteIsAllowed`
-    (no creating conversations or calls, no writing their facts);
+  sees in conversations and calls exactly what WSChat shows him and cannot
+  write them, with our own rule; upstream's enterprise row-level permissions
+  are not used. Upstream edits, all in AGPL files:
+  - `twenty-orm/repository/workspace-repository.ts`: one call to the bridge's
+    `buildWschatRecordVisibilityCondition` per alias in
+    `applyRowLevelPermissionPredicateForAlias` (reads, writes, joins); one call
+    to `assertWschatWriteIsAllowed` in `validateWriteIsPermitted` (the two
+    objects are read-only for an employee); `assertWschatLinkTargetsAreVisible`
+    in `performInsert` and `validateRLSPredicatesForUpdatedRecords` (no row
+    filed under a hidden record);
   - `twenty-orm/workspace-orm.manager.ts` resolves the employee's visibility
-    once per workspace context (`WschatRecordVisibilityService`, imported by
-    `twenty-orm.module.ts`); `storage/orm-workspace-context.storage.ts`,
+    (`WschatRecordVisibilityService`, imported by `twenty-orm.module.ts`);
+    `storage/orm-workspace-context.storage.ts`,
     `interfaces/workspace-internal-context.interface.ts` (one optional field
     each) and `datasource/workspace-data-source.service.ts` (one line) carry it
     to the repository; `__tests__/workspace-orm.manager.spec.ts` provides it;
   - `subscriptions/object-record-event/object-record-event-publisher.ts`
-    (realtime events through `WschatRecordEventVisibilityService`) and
-    `subscriptions.module.ts` (imports its module).
+    (realtime events through `WschatRecordEventVisibilityService`, before
+    upstream's own filter, which now gets its `events` argument) and
+    `subscriptions.module.ts` (imports its module);
+  - `api/common/common-query-runners/common-merge-many-query-runner.service.ts`,
+    `mergeRelatedRecordsIntoPriorityRecord`: the repository for related records
+    comes from `resolveWschatMergeRelatedRepository` (refuses a merge stranding
+    hidden conversations or calls);
+  - `core-modules/related-person-ids/services/related-person-ids.service.ts`:
+    a hidden conversation or call has no related people (record timelines).
 - `auth/constants/max-workspaces-without-organization-key.constant.ts`: the
   number of workspaces allowed without an enterprise key is raised from 5 to
   10000, because every WSChat client company gets its own workspace.

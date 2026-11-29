@@ -51,6 +51,7 @@ import { type FlatIndexMetadata } from 'src/engine/metadata-modules/flat-index-m
 import { FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { assertMutationNotOnRemoteObject } from 'src/engine/metadata-modules/object-metadata/utils/assert-mutation-not-on-remote-object.util';
 import { type WorkspaceTransactionScope } from 'src/engine/twenty-orm/types/workspace-transaction-scope.type';
+import { resolveWschatMergeRelatedRepository } from 'src/engine/core-modules/wschat-bridge/utils/resolve-wschat-merge-related-repository.util';
 import { resolveEffectiveFlatEntityProperty } from 'src/engine/metadata-modules/overrides/utils/resolve-effective-flat-entity-property.util';
 import { type CommonQueryResultProcessingArgs } from 'src/engine/api/common/types/common-query-result-processing-args.type';
 
@@ -475,7 +476,14 @@ export class CommonMergeManyQueryRunnerService extends CommonRecordQueryRunnerSe
     const { joinColumnName } = relationField;
     const alias = relationField.objectMetadata.nameSingular;
 
-    const relatedRepository = transactionScope.getRepository(alias);
+    // WSChat fork: conversations and calls the employee does not see block the merge (WSCHAT.md)
+    const relatedRepository =
+      (await resolveWschatMergeRelatedRepository({
+        transactionScope,
+        objectNameSingular: alias,
+        joinColumnName,
+        recordIds: [...idsToDelete, priorityRecordId],
+      })) ?? transactionScope.getRepository(alias);
 
     const duplicateKeyColumnGroups =
       computeDuplicateKeyColumnGroupsForJoinColumn({

@@ -419,7 +419,9 @@ with `DELETE …/members`).
    First, so a later failing step never leaves them open.
 1. Service user becomes a member with the standard Admin role (repairing a
    half-made membership).
-2. Company-admin role created or its label, switches and flags re-applied.
+2. Company-admin role created or its label, switches and flags re-applied;
+   the standard Member role stops reading every AI chat channel
+   (`memberRoleFixed`, see "Record visibility").
 3. Every human on the standard Admin role moves to the company-admin role (after
    step 1, so the last-admin rule is not hit). Humans on any other role than
    company admin or Member are left alone and counted.
@@ -452,6 +454,7 @@ Response:
   "serviceUserAdded": true,
   "adminRoleCreated": true,
   "adminRoleFlagsFixed": false,
+  "memberRoleFixed": false,
   "convertedAdmins": 1,
   "unexpectedRoles": 0,
   "settingsFixed": ["isPasswordAuthEnabled", "editableProfileFields"],
@@ -1141,29 +1144,33 @@ is accepted too):
 Storage: one `core.keyValuePair` row per (workspace, CRM user), type
 `CONFIG_VARIABLE`, key `WSCHAT_MEMBER_ACCESS`, `userId` set, no application,
 never on `workspaceMember` (members can edit their own member record). Rows go
-with the workspace or the user (cascade). The workspace's map is cached in Redis
-(`engine:workspace`, 60 s), dropped after each write, so every server and worker
-process sees it; a read that raced the write is stale for one TTL at most. A
-stored value of another shape counts as no row.
+with the workspace or the user (cascade). Each employee's value (or its
+absence) is cached in Redis on its own key (`engine:workspace`,
+`wschat-bridge:member-access:<workspace>:<user>`, 60 s); a write drops the keys
+of everyone it stored or removed, so every server and worker process sees it,
+and a read that raced the write is stale for one TTL at most. A stored value of
+another shape counts as no row.
 
 ### Who is filtered
 
-`services/wschat-record-visibility.service.ts`, decided once per workspace
-context (`WorkspaceOrmManager.loadWorkspaceContext`):
+`services/wschat-record-visibility.service.ts`, decided once per auth context
+(one per request) from `WorkspaceOrmManager.loadWorkspaceContext`:
 
 - filtered: a signed-in user of the workspace (also through an OAuth app such as
   an MCP assistant, the AI chat, or impersonation: the context is the user's)
-  whose roles are all not full-access; a pending-activation user;
-- full access (not filtered): the standard Admin role (the service user), our
-  Company admin role, and any other role with `canReadAllObjectRecords` except
-  upstream's standard Member role (`MEMBER_ROLE_UNIVERSAL_IDENTIFIER`), which is
-  the ordinary employee's role; only an Admin can create such a role here;
+  unless one of his roles is on the allow-list; a pending-activation user;
+- allow-list (not filtered): the standard Admin role (held by the service
+  user) and our Company admin role, by universal identifier. Every other role is
+  filtered, upstream's Member and any custom role reading every record alike;
 - never filtered: API keys (WSChat's service key and company keys), applications
   without a user (workflows, logic functions, agents running on their own), the
   system, and repositories without permission checks (system work);
 - a workspace without our two objects: nothing to filter.
 
-A filtered member without a row sees nothing of the two objects.
+A filtered member without a row sees nothing of the two objects. The lookup
+never throws: if the roles or the row cannot be read (Redis or database down),
+he counts as having no row, so the two objects and the rows pointing at them are
+hidden and every other object is queried as usual.
 
 ### The rule (member M)
 
@@ -1175,7 +1182,7 @@ A filtered member without a row sees nothing of the two objects.
   `wschatQueueId = ANY(M.queueIds)`)). Being allowed into a group chat is an
   extra condition, never another way in.
 - call: `M.callsAllowed` AND (`M.seesAll` OR `wschatOpenToAll` OR
-  `M.membershipId = ANY(wschatViewerIds)`).
+  `wschatViewerIds @> ARRAY[M.membershipId]`, the form the GIN index serves).
 - any other object with a many-to-one relation to a conversation or a call
   (timeline activities, note and task targets, attachments, chat thread
   targets, …, found from the data model, not listed): a row shows only while
@@ -1186,74 +1193,93 @@ A filtered member without a row sees nothing of the two objects.
   completed) shows nothing.
 
 One expression (`utils/wschat-visibility-expression.util.ts`) is rendered to
-SQL (bound parameters, `IS TRUE`, `= ANY(...)`, no negation) and evaluated in
-memory for realtime events, so both agree (truth tables in
+SQL (bound parameters, `IS TRUE`, `= ANY(...)`, `@>`, no negation) and evaluated
+in memory for realtime events, so both agree (truth tables in
 `build-wschat-visibility-rules.util.spec.ts`).
 
 ### Where it is enforced
 
-Two upstream hook points, both AGPL files (WSCHAT.md lists every edit):
+All hook points are in AGPL files; WSCHAT.md lists every edit.
 
-- `WorkspaceRepository.applyRowLevelPermissionPredicateForAlias`
-  (`twenty-orm/repository/workspace-repository.ts`): the place upstream adds its
-  own read and write conditions per alias, for the main table and every joined
-  or EXISTS-filtered relation. One call to
-  `buildWschatRecordVisibilityCondition` adds ours (main alias: row access
-  condition; joined alias: join condition). Upstream's call into its enterprise
-  services there is not touched. The visibility comes through the ORM context
-  (`orm-workspace-context.storage.ts`, `workspace-internal-context.interface.ts`,
-  `workspace-data-source.service.ts`, resolved in `workspace-orm.manager.ts`).
-- `ObjectRecordEventPublisher.processObjectRecordStreamEvents`
-  (`subscriptions/object-record-event/object-record-event-publisher.ts`): after
-  upstream's own event filter, `WschatRecordEventVisibilityService` keeps only
-  the events the subscriber may see (our objects in memory, by the state after
-  the change or the last one; other objects by reading their targets through
-  the subscriber's own repositories). A subscriber that cannot be resolved gets
+- Reads: `WorkspaceRepository.applyRowLevelPermissionPredicateForAlias`
+  (`twenty-orm/repository/workspace-repository.ts`), where upstream adds its own
+  read and write conditions per alias, for the main table and every joined or
+  EXISTS-filtered relation. One call to `buildWschatRecordVisibilityCondition`
+  adds ours (main alias: row access condition; joined alias: join condition).
+  The visibility comes through the ORM context (`orm-workspace-context.storage.ts`,
+  `workspace-internal-context.interface.ts`, `workspace-data-source.service.ts`,
+  resolved in `workspace-orm.manager.ts`).
+- Writes of our objects: `WorkspaceRepository.validateWriteIsPermitted`, which
+  every insert, update, batch update, upsert, save, merge, soft delete, restore
+  and destroy passes, calls `assertWschatWriteIsAllowed`: conversations and calls
+  are read-only for a filtered employee (WSChat owns them, facts and sync keys
+  such as `wschatUrl` or `wschatConversationId` included), `PERMISSION_DENIED`
+  before any statement runs.
+- Writes of linked rows: on insert (with upstream's created-records check) and
+  on update (`validateRLSPredicatesForUpdatedRecords`), `assertWschatLinkTargetsAreVisible`
+  reads the conversations and calls a row would point at through the employee's
+  own repositories; a hidden one fails like an id that does not exist (the ORM's
+  `INVALID_INPUT` with the foreign-key message), so a note target, task target,
+  attachment or any other row cannot be filed under a hidden record.
+- Merging people (`common-merge-many-query-runner.service.ts`,
+  `mergeRelatedRecordsIntoPriorityRecord`): conversations and calls of the
+  merged records move to the kept one only when the employee sees all of them,
+  through the system repository (they are read-only for him); otherwise the
+  merge is refused with «Объединить нельзя: у этих записей есть обращения или
+  звонки, которые вам не видны. Попросите администратора.» (English for a member
+  with another locale). Nothing is left stranded on a deleted record.
+- Record timelines by name and id (`getTimelineThreadsFromObjectRecord`,
+  `getTimelineCalendarEventsFromObjectRecord`, their search and channel
+  variants): `RelatedPersonIdsService.getRelatedPersonIds` walks relations with
+  system rights, so it first asks the employee's own repository
+  (`isWschatRecordReadable`); a hidden conversation or call yields no person,
+  exactly what a missing id yields. Attaching an AI chat to a record already
+  reads the record through the member's repository (upstream).
+- Realtime: `ObjectRecordEventPublisher.processObjectRecordStreamEvents`
+  (`subscriptions/object-record-event/object-record-event-publisher.ts`).
+  `WschatRecordEventVisibilityService` runs first, on the full event records,
+  then upstream's own filter strips what the role cannot read; a fact or link
+  missing from a record counts as hidden. Our objects are judged in memory (the
+  state after the change, or the last one for a deletion); other objects by
+  reading their targets through the subscriber's own repositories. Every
+  subscriber gets his own copies of the records, so relations upstream attaches
+  for one stream never reach another. A subscriber that cannot be resolved gets
   none of them.
 
-Paths covered through the repository hook (specs in `__tests__/`): lists,
-views, boards and calendars; counts, aggregates, group-by (also its ranked
-subquery) and dashboards; find one by id; update, soft delete, restore and
-destroy by id or by filter, batch update and upsert matches (a hidden record is
-not writable, so nothing happens); nested relations (person page lists, a
-call's conversation, relation counts, the lateral per-parent limit); relation
-filters and sorts; global search and record pickers; CSV export (runs the find
-runner as the requester); AI chat and MCP record tools (the common runners as
-the user); merge (a hidden id is "not found"); timeline activities and the
-other related rows. Realtime: the publisher hook.
+Paths covered through the read hook (specs in `__tests__/`): lists, views,
+boards and calendars; counts, aggregates, group-by (also its ranked subquery)
+and dashboards; find one by id; mutations by id or by filter of linked rows;
+nested relations (person page lists, a call's conversation, relation counts,
+the lateral per-parent limit); relation filters and sorts; global search and
+record pickers; CSV export (runs the find runner as the requester); AI chat and
+MCP record tools (the common runners as the user); timeline activities and the
+other related rows.
 
-Writes (`utils/assert-wschat-write-is-allowed.util.ts`, called from
-`WorkspaceRepository.validateWriteIsPermitted`, which every insert, update,
-batch update, upsert, save and merge write passes): a filtered employee may not
-create a conversation or a call (they come from WSChat; his would be an
-invisible orphan) and may not write any visibility fact, on any path; both
-answer `PERMISSION_DENIED` before any statement runs. Other fields of records he
-sees, soft delete, restore and destroy stay as his role allows. API keys, the
-system and workflows write as before.
+Agent chat channels: `enforce` and creation switch `canAccessAllAgentChatChannels`
+off on the standard Member role (`WschatBridgeRolesService.closeMemberAgentChatChannels`),
+so members do not read the AI chats admins share; reported as `memberRoleFixed`.
 
-Failures: the lookup never throws. If the roles or the access row cannot be
-read (Redis or database down), the employee is treated as having no row: the
-two objects and the rows pointing at them are hidden, every other object is
-queried as usual. The answer is kept per auth context, i.e. once per request.
-
-Cost for a filtered employee: one Redis read per request (plus, once per minute
-and workspace, one `core.keyValuePair` query to refill it) and an in-memory role
-lookup; no extra SQL statement, only conditions on the existing ones (the
-linked-row check is a primary-key EXISTS). Realtime: our objects are judged in
-memory; events of a linked object that point at a conversation or call add one
+Cost for a filtered employee: one Redis read of his own entry per request (on a
+miss, one indexed `core.keyValuePair` read) and an in-memory role lookup; no
+extra SQL statement on reads, only conditions on the existing ones (the
+linked-row check is a primary-key EXISTS). Writing a linked row adds one
+`SELECT id` per target object. Realtime: our objects are judged in memory;
+events of a linked object pointing at a conversation or call add one
 `SELECT id` per target object for that subscriber. For anyone not filtered the
 ORM path is unchanged: `resolve` returns before any I/O for API keys,
 applications and the system, after an in-memory lookup for a workspace without
-our objects or a full-access role, and both repository hooks return at once
+our objects or an allow-listed role, and every repository hook returns at once
 without a visibility.
 
 Not covered by design: an upsert of a hidden record's unique key by a member
 fails as a duplicate, so it reveals that the key exists; a realtime update that
 moves a record out of an employee's sight is not delivered to him, so an open
-list keeps the old row until it reloads; the facts are hidden from views but
-still listed in field pickers and filters (this version's front hides only a
-few named system fields, and a system field could not be relabelled by
-`enforce`); workflows and API keys read everything (they are not employees).
+list keeps the old row until it reloads; a note or task whose only target is a
+hidden record, and mentions of one, stay visible as they are (the note or task
+itself is not WSChat's); the facts are hidden from views but still listed in
+field pickers and filters (this version's front hides only a few named system
+fields, and a system field could not be relabelled by `enforce`); workflows and
+API keys read and write everything (they are not employees).
 
 ## Server settings this design relies on
 

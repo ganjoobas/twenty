@@ -56,7 +56,7 @@ describe('WSChat record visibility in the workspace repository', () => {
       expect(statements[0].text).toMatch(/^SELECT COUNT/);
       expect(statements[0].text).toContain(CALL_RULE);
       expect(statements[0].text).toContain(
-        '= ANY("wschatCall"."wschatViewerIds")',
+        '"wschatCall"."wschatViewerIds" @> ARRAY[CAST($1 AS text)]',
       );
     });
 
@@ -77,39 +77,44 @@ describe('WSChat record visibility in the workspace repository', () => {
       [
         'update',
         (repository: WorkspaceRepository) =>
-          repository.update({ id: 'conversation-id' }, { name: 'Renamed' }),
+          repository.update({ id: 'activity-id' }, { name: 'Renamed' }),
         /^UPDATE/,
       ],
       [
         'soft delete',
         (repository: WorkspaceRepository) =>
-          repository.softDelete({ id: 'conversation-id' }),
+          repository.softDelete({ id: 'activity-id' }),
         /^UPDATE/,
       ],
       [
         'restore',
         (repository: WorkspaceRepository) =>
-          repository.restore({ id: 'conversation-id' }),
+          repository.restore({ id: 'activity-id' }),
         /^UPDATE/,
       ],
       [
         'destroy',
         (repository: WorkspaceRepository) =>
-          repository.delete({ id: 'conversation-id' }),
+          repository.delete({ id: 'activity-id' }),
         /^DELETE/,
       ],
-    ])('cannot %s a hidden record by its id', async (_, write, kind) => {
-      const { repositoryFor, statements } = buildTestRepositories({
-        visibility: buildTestVisibility(),
-      });
+    ])(
+      'cannot %s by its id a row pointing at a hidden conversation',
+      async (_, write, kind) => {
+        const { repositoryFor, statements } = buildTestRepositories({
+          visibility: buildTestVisibility(),
+        });
 
-      await write(repositoryFor('conversation'));
+        await write(repositoryFor('timelineActivity'));
 
-      const mutation = statements.find(({ text }) => kind.test(text));
+        const mutation = statements.find(({ text }) => kind.test(text));
 
-      expect(mutation?.text).toContain(CONVERSATION_RULE);
-      expect(mutation?.values).toContain('conversation-id');
-    });
+        expect(mutation?.text).toContain(
+          '"timelineActivity"."targetWschatConversationId" IS NULL OR EXISTS',
+        );
+        expect(mutation?.values).toContain('activity-id');
+      },
+    );
 
     it('writes nothing in a batch update when the record is hidden', async () => {
       const { repositoryFor, statements } = buildTestRepositories({
@@ -259,35 +264,50 @@ describe('WSChat record visibility in the workspace repository', () => {
   });
 
   describe('writes of a filtered employee', () => {
-    it.each(['conversation', 'call'] as const)(
-      'refuses to create a %s and runs no insert',
-      async (objectName) => {
-        const { repositoryFor, statements } = buildTestRepositories({
-          visibility: buildTestVisibility(),
-        });
+    it.each([
+      [
+        'create',
+        (repository: WorkspaceRepository) =>
+          repository.insert({ name: 'Made in the CRM' }),
+      ],
+      // Any field: facts and sync keys (wschatUrl, wschatConversationId, …) alike
+      [
+        'update',
+        (repository: WorkspaceRepository) =>
+          repository.update({ id: 'record-id' }, { name: 'x' }),
+      ],
+      [
+        'soft delete',
+        (repository: WorkspaceRepository) =>
+          repository.softDelete({ id: 'record-id' }),
+      ],
+      [
+        'restore',
+        (repository: WorkspaceRepository) =>
+          repository.restore({ id: 'record-id' }),
+      ],
+      [
+        'destroy',
+        (repository: WorkspaceRepository) =>
+          repository.delete({ id: 'record-id' }),
+      ],
+    ])(
+      'refuses to %s a conversation or a call and runs nothing',
+      async (_, write) => {
+        for (const objectName of ['conversation', 'call'] as const) {
+          const { repositoryFor, statements } = buildTestRepositories({
+            visibility: buildTestVisibility(),
+          });
 
-        await expect(
-          repositoryFor(objectName).insert({ name: 'Made in the CRM' }),
-        ).rejects.toBeInstanceOf(PermissionsException);
-        expect(statements).toHaveLength(0);
+          await expect(write(repositoryFor(objectName))).rejects.toThrow(
+            'conversations and calls are written by WSChat only',
+          );
+          expect(statements).toHaveLength(0);
+        }
       },
     );
 
-    it('refuses an update setting a fact and runs no update', async () => {
-      const { repositoryFor, statements } = buildTestRepositories({
-        visibility: buildTestVisibility(),
-      });
-
-      await expect(
-        repositoryFor('conversation').update(
-          { id: 'conversation-id' },
-          { wschatAssigneeId: MEMBER_ACCESS.membershipId },
-        ),
-      ).rejects.toThrow('wschatAssigneeId written by WSChat only');
-      expect(statements).toHaveLength(0);
-    });
-
-    it('refuses a batch update (upsert, save, merge) setting a fact of a visible record', async () => {
+    it('refuses a batch update (upsert, save, merge) of a visible record', async () => {
       const { repositoryFor, statements } = buildTestRepositories({
         visibility: buildTestVisibility(),
         rowsByStatementPrefix: {
@@ -299,10 +319,65 @@ describe('WSChat record visibility in the workspace repository', () => {
         repositoryFor('call').updateMany([
           {
             criteria: 'call-id',
-            partialEntity: { wschatViewerIds: [MEMBER_ACCESS.membershipId] },
+            partialEntity: { name: 'Renamed' },
           },
         ]),
       ).rejects.toBeInstanceOf(PermissionsException);
+      expect(statementTexts(statements)).not.toContainEqual(
+        expect.stringMatching(/^UPDATE/),
+      );
+    });
+  });
+
+  describe('rows a filtered employee links to a conversation or a call', () => {
+    const NOT_FOUND = 'violates foreign key constraint';
+
+    it('cannot be created pointing at a hidden one, like a missing id', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: buildTestVisibility(),
+      });
+
+      await expect(
+        repositoryFor('timelineActivity').insert({
+          targetWschatConversationId: 'hidden-conversation-id',
+        }),
+      ).rejects.toThrow(NOT_FOUND);
+      expect(statements).toHaveLength(1);
+      expect(statements[0].text).toContain(CONVERSATION_RULE);
+    });
+
+    it('can be created pointing at a visible one', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: buildTestVisibility(),
+        rowsByStatementPrefix: {
+          'SELECT "wschatConversation"': [
+            { wschatConversation_id: 'visible-conversation-id' },
+          ],
+        },
+      });
+
+      await repositoryFor('timelineActivity').insert({
+        targetWschatConversationId: 'visible-conversation-id',
+        targetPersonId: 'person-id',
+      });
+
+      expect(statementTexts(statements).pop()).toMatch(/^INSERT/);
+    });
+
+    it('cannot be moved onto a hidden one', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: buildTestVisibility(),
+        rowsByStatementPrefix: {
+          'SELECT "timelineActivity"': [{ timelineActivity_id: 'activity-id' }],
+        },
+      });
+
+      await expect(
+        repositoryFor('timelineActivity').update(
+          { id: 'activity-id' },
+          { targetWschatCallId: 'hidden-call-id' },
+        ),
+      ).rejects.toThrow(NOT_FOUND);
       expect(statementTexts(statements)).not.toContainEqual(
         expect.stringMatching(/^UPDATE/),
       );

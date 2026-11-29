@@ -22,6 +22,10 @@ const VISIBLE_CONVERSATION = {
   id: 'visible-conversation',
   wschatReady: true,
   wschatGroupKey: null,
+  wschatContactKey: null,
+  wschatHandoffId: null,
+  wschatQueueOpen: false,
+  wschatQueueId: null,
   wschatAssigneeId: MEMBER_ACCESS.membershipId,
 };
 const HIDDEN_CONVERSATION = {
@@ -92,6 +96,29 @@ describe('WschatRecordEventVisibilityService', () => {
     ).resolves.toEqual([created]);
   });
 
+  it('hides a conversation whose facts are missing from the event (fail closed)', async () => {
+    const { filter } = buildService();
+    const { wschatGroupKey: _groupKey, ...withoutGroupKey } =
+      VISIBLE_CONVERSATION;
+
+    await expect(
+      filter(OBJECT_IDS.conversation, [event({ after: withoutGroupKey })]),
+    ).resolves.toEqual([]);
+  });
+
+  it('gives each subscriber copies of the records, never the shared ones', async () => {
+    const { filter } = buildService({ visibility: null });
+    const shared = event({ after: { ...VISIBLE_CONVERSATION } });
+
+    const [delivered] = await filter(OBJECT_IDS.person, [shared]);
+
+    expect(delivered).toEqual(shared);
+    expect(delivered).not.toBe(shared);
+    expect((delivered.properties as { after: object }).after).not.toBe(
+      (shared.properties as { after: object }).after,
+    );
+  });
+
   it('withholds an update that moves a conversation out of sight', async () => {
     const { filter } = buildService();
 
@@ -114,13 +141,18 @@ describe('WschatRecordEventVisibilityService', () => {
   it('delivers call events by the call rule', async () => {
     const { filter } = buildService();
     const answered = event({
-      after: { wschatViewerIds: [MEMBER_ACCESS.membershipId] },
+      after: {
+        wschatOpenToAll: false,
+        wschatViewerIds: [MEMBER_ACCESS.membershipId],
+      },
     });
 
     await expect(
       filter(OBJECT_IDS.call, [
         answered,
-        event({ after: { wschatViewerIds: ['other'] } }),
+        event({
+          after: { wschatOpenToAll: false, wschatViewerIds: ['other'] },
+        }),
       ]),
     ).resolves.toEqual([answered]);
   });
@@ -138,20 +170,44 @@ describe('WschatRecordEventVisibilityService', () => {
     const { filter, find, workspaceOrmManager } = buildService({
       visibleTargetIds: ['visible-conversation'],
     });
-    const onVisible = event({
-      after: { targetWschatConversationId: 'visible-conversation' },
-    });
     const onPerson = event({
-      after: { targetWschatConversationId: null, targetPersonId: 'person' },
+      after: {
+        targetWschatConversationId: null,
+        targetWschatCallId: null,
+        targetPersonId: 'person',
+      },
+    });
+    const withoutCallLink = event({
+      after: { targetWschatConversationId: 'visible-conversation' },
     });
 
     await expect(
       filter(OBJECT_IDS.timelineActivity, [
-        onVisible,
-        event({ after: { targetWschatConversationId: 'hidden-conversation' } }),
+        event({
+          after: {
+            targetWschatConversationId: 'visible-conversation',
+            targetWschatCallId: null,
+          },
+        }),
+        event({
+          after: {
+            targetWschatConversationId: 'hidden-conversation',
+            targetWschatCallId: null,
+          },
+        }),
         onPerson,
+        // A link stripped from the event counts as hidden
+        withoutCallLink,
       ]),
-    ).resolves.toEqual([onVisible, onPerson]);
+    ).resolves.toEqual([
+      event({
+        after: {
+          targetWschatConversationId: 'visible-conversation',
+          targetWschatCallId: null,
+        },
+      }),
+      onPerson,
+    ]);
     expect(workspaceOrmManager.executeInWorkspaceContext).toHaveBeenCalledWith(
       expect.any(Function),
       SUBSCRIBER,

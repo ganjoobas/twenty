@@ -92,8 +92,8 @@ export class WschatBridgeMemberAccessService {
     });
     const storedUserIds = new Set(rows.map(({ userId }) => userId));
 
-    const removed = await this.keyValuePairRepository.manager.transaction(
-      async (manager) => {
+    const removedUserIds =
+      await this.keyValuePairRepository.manager.transaction(async (manager) => {
         const repository = manager.getRepository(KeyValuePairEntity);
         const where = { ...WSCHAT_MEMBER_ACCESS_ROWS_WHERE, workspaceId };
         const previousRows = await repository.find({ where });
@@ -104,17 +104,19 @@ export class WschatBridgeMemberAccessService {
           await repository.insert(rows);
         }
 
-        return previousRows.filter(
-          ({ userId }) => !isDefined(userId) || !storedUserIds.has(userId),
-        ).length;
-      },
-    );
+        return previousRows
+          .map(({ userId }) => userId)
+          .filter((userId) => !isDefined(userId) || !storedUserIds.has(userId));
+      });
 
-    await this.memberAccessReadService.invalidate(workspace.id);
+    await this.memberAccessReadService.invalidate(workspace.id, [
+      ...storedUserIds,
+      ...removedUserIds.filter(isDefined),
+    ]);
 
     const result = {
       stored: rows.length,
-      removed,
+      removed: removedUserIds.length,
       unmatched: accessByEmail.size - rows.length,
     };
 

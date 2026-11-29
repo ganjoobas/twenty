@@ -12,6 +12,9 @@ export class WschatBridgeEnforceReportDTO {
   // Label, role switches or settings flags had drifted and were re-applied
   adminRoleFlagsFixed: boolean;
 
+  // The standard Member role could read every AI chat channel; switched off by this call
+  memberRoleFixed: boolean;
+
   // Humans moved from the standard Admin role to the company-admin role
   convertedAdmins: number;
 

@@ -18,18 +18,16 @@ import {
 } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-member-access.constant';
 import { parseWschatMemberAccess } from 'src/engine/core-modules/wschat-bridge/utils/parse-wschat-member-access.util';
 
-export type WschatMemberAccessByUserId = Record<string, WschatMemberAccess>;
-
 export const WSCHAT_MEMBER_ACCESS_ROWS_WHERE = {
   key: WSCHAT_BRIDGE_MEMBER_ACCESS_KEY,
   type: KeyValuePairType.CONFIG_VARIABLE,
   applicationId: IsNull(),
 } as const;
 
-const buildCacheKey = (workspaceId: string) =>
-  `wschat-bridge:member-access:${workspaceId}`;
+const buildCacheKey = (workspaceId: string, userId: string) =>
+  `wschat-bridge:member-access:${workspaceId}:${userId}`;
 
-// Read on every workspace context of a filtered employee, so the whole workspace map sits in the shared cache
+// Read on every request of a filtered employee: one small cache entry per employee, a missing row cached too
 @Injectable()
 export class WschatMemberAccessReadService {
   constructor(
@@ -43,42 +41,33 @@ export class WschatMemberAccessReadService {
     workspaceId: string,
     userId: string,
   ): Promise<WschatMemberAccess | null> {
-    return (await this.findAll(workspaceId))[userId] ?? null;
-  }
-
-  async findAll(workspaceId: string): Promise<WschatMemberAccessByUserId> {
-    const cacheKey = buildCacheKey(workspaceId);
-    const cached =
-      await this.cacheStorageService.get<WschatMemberAccessByUserId>(cacheKey);
+    const cacheKey = buildCacheKey(workspaceId, userId);
+    const cached = await this.cacheStorageService.get<{
+      access: WschatMemberAccess | null;
+    }>(cacheKey);
 
     if (isDefined(cached)) {
-      return cached;
+      return cached.access;
     }
 
-    const rows = await this.keyValuePairRepository.find({
-      where: { ...WSCHAT_MEMBER_ACCESS_ROWS_WHERE, workspaceId },
+    const row = await this.keyValuePairRepository.findOne({
+      where: { ...WSCHAT_MEMBER_ACCESS_ROWS_WHERE, workspaceId, userId },
     });
-    const accessByUserId: WschatMemberAccessByUserId = {};
-
-    for (const row of rows) {
-      const access = parseWschatMemberAccess(row.value);
-
-      if (isDefined(row.userId) && isDefined(access)) {
-        accessByUserId[row.userId] = access;
-      }
-    }
+    const access = parseWschatMemberAccess(row?.value);
 
     await this.cacheStorageService.set(
       cacheKey,
-      accessByUserId,
+      { access },
       WSCHAT_BRIDGE_MEMBER_ACCESS_CACHE_TTL_MS,
     );
 
-    return accessByUserId;
+    return access;
   }
 
   // After the write commits; a read that raced it is stale for one TTL at most
-  async invalidate(workspaceId: string): Promise<void> {
-    await this.cacheStorageService.del(buildCacheKey(workspaceId));
+  async invalidate(workspaceId: string, userIds: string[]): Promise<void> {
+    await this.cacheStorageService.mdel(
+      userIds.map((userId) => buildCacheKey(workspaceId, userId)),
+    );
   }
 }

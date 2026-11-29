@@ -95,7 +95,11 @@ describe('WschatBridgeMemberAccessService.replace', () => {
         value: access('m-anna'),
       },
     ]);
-    expect(invalidate).toHaveBeenCalledWith(WORKSPACE_ID);
+    // The stored and the removed employees: the first new, the second gone
+    expect(invalidate).toHaveBeenCalledWith(WORKSPACE_ID, [
+      'user-anna',
+      'user-gone',
+    ]);
     expect(keyValuePairs.delete.mock.invocationCallOrder[0]).toBeLessThan(
       keyValuePairs.insert.mock.invocationCallOrder[0],
     );

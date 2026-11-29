@@ -91,6 +91,7 @@ import { compileTwentyOrmStatement } from 'src/engine/twenty-orm/utils/compile-t
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
 import { renderReadableCondition } from 'src/engine/twenty-orm/sql/utils/render-readable-condition.util';
 import { serializeJsonbWriteValue } from 'src/engine/twenty-orm/sql/utils/serialize-jsonb-write-value.util';
+import { assertWschatLinkTargetsAreVisible } from 'src/engine/core-modules/wschat-bridge/utils/assert-wschat-link-targets-are-visible.util';
 import { assertWschatWriteIsAllowed } from 'src/engine/core-modules/wschat-bridge/utils/assert-wschat-write-is-allowed.util';
 import { buildWschatRecordVisibilityCondition } from 'src/engine/core-modules/wschat-bridge/utils/build-wschat-record-visibility-condition.util';
 import {
@@ -1049,6 +1050,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
           transactionScope: this.buildRecordPermissionTransactionScope(),
         },
       );
+
+      // WSChat fork: a row may not point at a conversation or call the employee does not see (WSCHAT.md)
+      await assertWschatLinkTargetsAreVisible({
+        visibility: this.options.internalContext.wschatRecordVisibility,
+        tableShape: this.options.tableShape,
+        rows: formattedRecords,
+        repository: this,
+      });
     }
 
     await this.assertRecordStockAvailable(recordsToInsert.length);
@@ -1819,12 +1828,10 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       return;
     }
 
-    // WSChat fork: new conversations and calls, and their visibility facts, come from WSChat only (WSCHAT.md)
+    // WSChat fork: conversations and calls are read-only for an employee (WSCHAT.md)
     assertWschatWriteIsAllowed({
       visibility: this.options.internalContext.wschatRecordVisibility,
       objectMetadataId: this.options.flatObjectMetadata.id,
-      operationType,
-      updatedColumns,
     });
 
     await this.options.internalContext.recordPermissions.assertCanRunOperationOrThrow(
@@ -1847,6 +1854,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     if (this.options.shouldBypassPermissionChecks) {
       return;
     }
+
+    // WSChat fork: a row may not point at a conversation or call the employee does not see (WSCHAT.md)
+    await assertWschatLinkTargetsAreVisible({
+      visibility: this.options.internalContext.wschatRecordVisibility,
+      tableShape: this.options.tableShape,
+      rows: updates.map(({ setColumns }) => setColumns),
+      repository: this,
+    });
 
     await this.options.internalContext.recordPermissions.assertUpdatesKeepRecordAccessOrThrow(
       {

@@ -183,18 +183,14 @@ export class ObjectRecordEventPublisher {
       objectRecordEvent: ObjectRecordSubscriptionEvent;
     }[] = [];
 
-    // WSChat fork: conversations and calls an employee does not see in WSChat (WSCHAT.md)
-    const readableEvents =
+    // WSChat fork: conversations and calls an employee does not see in WSChat, judged before fields are stripped (WSCHAT.md)
+    const wschatVisibleEvents =
       await this.wschatRecordEventVisibilityService.filterVisibleEvents({
         workspaceId: workspaceEventBatch.workspaceId,
         objectMetadata: workspaceEventBatch.objectMetadata,
         flatObjectMetadataMaps: permissionsContext.flatObjectMetadataMaps,
         flatFieldMetadataMaps: permissionsContext.flatFieldMetadataMaps,
-        events:
-          await this.recordEventPermissionsReadService.filterReadableEvents({
-            authContext: permissionsAuthContext,
-            eventBatch: workspaceEventBatch,
-          }),
+        events: workspaceEventBatch.events,
         resolveSubscriberAuthContext: () =>
           this.findSubscriberAuthContext({
             subscriberAuthContexts,
@@ -202,6 +198,13 @@ export class ObjectRecordEventPublisher {
             userWorkspaceId,
             applicationId: subscriberAuthContext.applicationId,
           }),
+      });
+
+    const readableEvents =
+      await this.recordEventPermissionsReadService.filterReadableEvents({
+        authContext: permissionsAuthContext,
+        eventBatch: workspaceEventBatch,
+        events: wschatVisibleEvents,
       });
 
     for (const event of readableEvents) {

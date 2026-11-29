@@ -16,7 +16,7 @@ export type WschatBridgeVisibilityIndexDefinition = {
   indexType: IndexType;
 };
 
-// The columns an employee's rule compares with his own ids; the GIN index serves "id = ANY(wschatViewerIds)"
+// The columns an employee's rule compares with his own ids; the GIN index serves "wschatViewerIds @> ARRAY[id]"
 export const WSCHAT_BRIDGE_VISIBILITY_INDEXES: WschatBridgeVisibilityIndexDefinition[] =
   [
     {

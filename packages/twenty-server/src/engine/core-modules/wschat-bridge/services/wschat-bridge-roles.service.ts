@@ -42,6 +42,28 @@ export class WschatBridgeRolesService {
     return this.resolveMemberRoleIdOrThrow(workspaceId);
   }
 
+  // Members do not read every AI chat channel (admins share theirs there); true when this call switched it off
+  async closeMemberAgentChatChannels(workspaceId: string): Promise<boolean> {
+    const memberRole = await this.roleService.getRoleByUniversalIdentifier({
+      universalIdentifier: MEMBER_ROLE_UNIVERSAL_IDENTIFIER,
+      workspaceId,
+    });
+
+    if (!isDefined(memberRole) || !memberRole.canAccessAllAgentChatChannels) {
+      return false;
+    }
+
+    await this.roleService.updateRole({
+      input: {
+        id: memberRole.id,
+        update: { canAccessAllAgentChatChannels: false },
+      },
+      workspaceId,
+    });
+
+    return true;
+  }
+
   async resolveMemberRoleIdOrThrow(workspaceId: string): Promise<string> {
     return this.resolveStandardRoleIdOrThrow({
       workspaceId,

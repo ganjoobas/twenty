@@ -1,5 +1,3 @@
-import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
-
 import {
   type PendingActivationUserWorkspaceAuthContext,
   type UserWorkspaceAuthContext,
@@ -21,12 +19,9 @@ export const isWschatVisibilityFilteredAuthContext = (
   | PendingActivationUserWorkspaceAuthContext =>
   authContext.type === 'user' || authContext.type === 'pendingActivationUser';
 
-// Admin, company admin, and any custom role reading every record; upstream's Member reads every record too but is
-// the ordinary employee's role, so it is filtered (README, "Record visibility")
+// An allow-list: the standard Admin (the service user) and our company admin; every other role, a custom one
+// reading every record included, is filtered (README, "Record visibility")
 export const isWschatFullAccessRole = (role: {
   universalIdentifier: string;
-  canReadAllObjectRecords: boolean;
 }): boolean =>
-  FULL_ACCESS_ROLE_UNIVERSAL_IDENTIFIERS.has(role.universalIdentifier) ||
-  (role.canReadAllObjectRecords &&
-    role.universalIdentifier !== MEMBER_ROLE_UNIVERSAL_IDENTIFIER);
+  FULL_ACCESS_ROLE_UNIVERSAL_IDENTIFIERS.has(role.universalIdentifier);
