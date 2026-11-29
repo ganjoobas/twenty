@@ -1222,11 +1222,38 @@ runner as the requester); AI chat and MCP record tools (the common runners as
 the user); merge (a hidden id is "not found"); timeline activities and the
 other related rows. Realtime: the publisher hook.
 
-Not covered by design: creating a conversation or call as a member (upstream's
-create path has no row condition; a member-made record without facts is
-invisible even to him); an upsert of a hidden record's unique key by a member
-fails as a duplicate, so it reveals that the key exists; workflows and API keys
-read everything (they are not employees).
+Writes (`utils/assert-wschat-write-is-allowed.util.ts`, called from
+`WorkspaceRepository.validateWriteIsPermitted`, which every insert, update,
+batch update, upsert, save and merge write passes): a filtered employee may not
+create a conversation or a call (they come from WSChat; his would be an
+invisible orphan) and may not write any visibility fact, on any path; both
+answer `PERMISSION_DENIED` before any statement runs. Other fields of records he
+sees, soft delete, restore and destroy stay as his role allows. API keys, the
+system and workflows write as before.
+
+Failures: the lookup never throws. If the roles or the access row cannot be
+read (Redis or database down), the employee is treated as having no row: the
+two objects and the rows pointing at them are hidden, every other object is
+queried as usual. The answer is kept per auth context, i.e. once per request.
+
+Cost for a filtered employee: one Redis read per request (plus, once per minute
+and workspace, one `core.keyValuePair` query to refill it) and an in-memory role
+lookup; no extra SQL statement, only conditions on the existing ones (the
+linked-row check is a primary-key EXISTS). Realtime: our objects are judged in
+memory; events of a linked object that point at a conversation or call add one
+`SELECT id` per target object for that subscriber. For anyone not filtered the
+ORM path is unchanged: `resolve` returns before any I/O for API keys,
+applications and the system, after an in-memory lookup for a workspace without
+our objects or a full-access role, and both repository hooks return at once
+without a visibility.
+
+Not covered by design: an upsert of a hidden record's unique key by a member
+fails as a duplicate, so it reveals that the key exists; a realtime update that
+moves a record out of an employee's sight is not delivered to him, so an open
+list keeps the old row until it reloads; the facts are hidden from views but
+still listed in field pickers and filters (this version's front hides only a
+few named system fields, and a system field could not be relabelled by
+`enforce`); workflows and API keys read everything (they are not employees).
 
 ## Server settings this design relies on
 

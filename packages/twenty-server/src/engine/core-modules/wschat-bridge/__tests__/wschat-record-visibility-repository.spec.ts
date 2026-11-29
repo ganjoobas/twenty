@@ -9,6 +9,7 @@ import {
   OBJECT_IDS,
 } from 'src/engine/core-modules/wschat-bridge/__tests__/wschat-visibility-test-workspace.util';
 import { SearchService } from 'src/engine/core-modules/search/services/search.service';
+import { PermissionsException } from 'src/engine/permissions/permissions.exception';
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 
 // The hook in WorkspaceRepository.applyRowLevelPermissionPredicateForAlias (WSCHAT.md): every read and write path
@@ -194,13 +195,16 @@ describe('WSChat record visibility in the workspace repository', () => {
       expect(text).not.toContain('"targetPersonId" IS NULL OR EXISTS');
     });
 
-    it('finds nothing of the two objects without an access row', async () => {
+    it('finds nothing of the two objects without an access row, and leaves other objects alone', async () => {
       const { repositoryFor, statements } = buildTestRepositories({
         visibility: buildTestVisibility(null),
       });
 
       await repositoryFor('conversation').find();
       await repositoryFor('call').find();
+      await repositoryFor('person').find();
+
+      expect(whereOf(statements[2].text)).toBe('"person"."deletedAt" IS NULL');
 
       expect(whereOf(statements[0].text)).toBe(
         '((FALSE)) AND "wschatConversation"."deletedAt" IS NULL',
@@ -254,7 +258,72 @@ describe('WSChat record visibility in the workspace repository', () => {
     });
   });
 
+  describe('writes of a filtered employee', () => {
+    it.each(['conversation', 'call'] as const)(
+      'refuses to create a %s and runs no insert',
+      async (objectName) => {
+        const { repositoryFor, statements } = buildTestRepositories({
+          visibility: buildTestVisibility(),
+        });
+
+        await expect(
+          repositoryFor(objectName).insert({ name: 'Made in the CRM' }),
+        ).rejects.toBeInstanceOf(PermissionsException);
+        expect(statements).toHaveLength(0);
+      },
+    );
+
+    it('refuses an update setting a fact and runs no update', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: buildTestVisibility(),
+      });
+
+      await expect(
+        repositoryFor('conversation').update(
+          { id: 'conversation-id' },
+          { wschatAssigneeId: MEMBER_ACCESS.membershipId },
+        ),
+      ).rejects.toThrow('wschatAssigneeId written by WSChat only');
+      expect(statements).toHaveLength(0);
+    });
+
+    it('refuses a batch update (upsert, save, merge) setting a fact of a visible record', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: buildTestVisibility(),
+        rowsByStatementPrefix: {
+          'SELECT "wschatCall"': [{ wschatCall_id: 'call-id' }],
+        },
+      });
+
+      await expect(
+        repositoryFor('call').updateMany([
+          {
+            criteria: 'call-id',
+            partialEntity: { wschatViewerIds: [MEMBER_ACCESS.membershipId] },
+          },
+        ]),
+      ).rejects.toBeInstanceOf(PermissionsException);
+      expect(statementTexts(statements)).not.toContainEqual(
+        expect.stringMatching(/^UPDATE/),
+      );
+    });
+  });
+
   describe('for everyone else', () => {
+    it('lets an unfiltered principal create a conversation with its facts', async () => {
+      const { repositoryFor, statements } = buildTestRepositories({
+        visibility: undefined,
+      });
+
+      await repositoryFor('conversation').insert({
+        name: 'From WSChat',
+        wschatReady: true,
+        wschatAssigneeId: 'membership-1',
+      });
+
+      expect(statements[0].text).toMatch(/^INSERT/);
+    });
+
     it.each([
       ['an unfiltered principal (API key, admin, workflow, system)', false],
       ['a repository without permission checks', true],

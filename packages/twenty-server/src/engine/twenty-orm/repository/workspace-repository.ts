@@ -91,6 +91,7 @@ import { compileTwentyOrmStatement } from 'src/engine/twenty-orm/utils/compile-t
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
 import { renderReadableCondition } from 'src/engine/twenty-orm/sql/utils/render-readable-condition.util';
 import { serializeJsonbWriteValue } from 'src/engine/twenty-orm/sql/utils/serialize-jsonb-write-value.util';
+import { assertWschatWriteIsAllowed } from 'src/engine/core-modules/wschat-bridge/utils/assert-wschat-write-is-allowed.util';
 import { buildWschatRecordVisibilityCondition } from 'src/engine/core-modules/wschat-bridge/utils/build-wschat-record-visibility-condition.util';
 import {
   type WorkspaceRelationShape,
@@ -1817,6 +1818,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     if (this.options.shouldBypassPermissionChecks) {
       return;
     }
+
+    // WSChat fork: new conversations and calls, and their visibility facts, come from WSChat only (WSCHAT.md)
+    assertWschatWriteIsAllowed({
+      visibility: this.options.internalContext.wschatRecordVisibility,
+      objectMetadataId: this.options.flatObjectMetadata.id,
+      operationType,
+      updatedColumns,
+    });
 
     await this.options.internalContext.recordPermissions.assertCanRunOperationOrThrow(
       {

@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -90,6 +92,9 @@ const buildService = ({
 };
 
 describe('WschatRecordVisibilityService', () => {
+  beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation());
+  afterEach(() => jest.restoreAllMocks());
+
   it.each<RoleName>(['admin', 'companyAdmin', 'customReadAll'])(
     'does not filter an employee with the %s role',
     async (roleName) => {
@@ -149,6 +154,43 @@ describe('WschatRecordVisibilityService', () => {
       }),
     ).resolves.toBeUndefined();
     expect(getOrRecompute).not.toHaveBeenCalled();
+  });
+
+  it('looks the employee up once per auth context (once per request)', async () => {
+    const { service, find, getOrRecompute } = buildService({
+      roleName: 'member',
+    });
+    const authContext = userContext();
+
+    await service.resolve({ authContext, flatObjectMetadataMaps });
+    await service.resolve({ authContext, flatObjectMetadataMaps });
+
+    expect(getOrRecompute).toHaveBeenCalledTimes(1);
+    expect(find).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed without throwing when the access lookup fails', async () => {
+    const { service, find } = buildService({ roleName: 'member' });
+
+    find.mockRejectedValueOnce(new Error('redis down'));
+
+    await expect(
+      service.resolve({ authContext: userContext(), flatObjectMetadataMaps }),
+    ).resolves.toEqual({
+      access: null,
+      conversationObjectMetadataId: OBJECT_IDS.conversation,
+      callObjectMetadataId: OBJECT_IDS.call,
+    });
+  });
+
+  it('fails closed without throwing when the role lookup fails', async () => {
+    const { service, getOrRecompute } = buildService({ roleName: 'admin' });
+
+    getOrRecompute.mockRejectedValueOnce(new Error('cache down'));
+
+    await expect(
+      service.resolve({ authContext: userContext(), flatObjectMetadataMaps }),
+    ).resolves.toMatchObject({ access: null });
   });
 
   it('does not filter in a workspace without the two objects', async () => {

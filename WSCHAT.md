@@ -36,7 +36,9 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   edits, all in AGPL files:
   - `twenty-orm/repository/workspace-repository.ts`,
     `applyRowLevelPermissionPredicateForAlias`: one call to the bridge's
-    `buildWschatRecordVisibilityCondition` per alias (reads, writes, joins);
+    `buildWschatRecordVisibilityCondition` per alias (reads, writes, joins),
+    and in `validateWriteIsPermitted` one call to `assertWschatWriteIsAllowed`
+    (no creating conversations or calls, no writing their facts);
   - `twenty-orm/workspace-orm.manager.ts` resolves the employee's visibility
     once per workspace context (`WschatRecordVisibilityService`, imported by
     `twenty-orm.module.ts`); `storage/orm-workspace-context.storage.ts`,
