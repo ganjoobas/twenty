@@ -14,6 +14,7 @@ import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object
 import { type FlatValidationRuleMaps } from 'src/engine/metadata-modules/flat-validation-rule/types/flat-validation-rule-maps.type';
 import { type WorkspaceEventEmitter } from 'src/engine/workspace-event-emitter/workspace-event-emitter';
 import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
+import { type WschatRecordVisibility } from 'src/engine/core-modules/wschat-bridge/types/wschat-record-visibility.type';
 
 export interface WorkspaceInternalContext {
   workspaceId: string;
@@ -53,4 +54,6 @@ export interface WorkspaceInternalContext {
     'assertRecordStockAvailable' | 'acquireRecordStock' | 'releaseRecordStock'
   >;
   coreDataSource: DataSource;
+  // WSChat fork: what an employee may see of WSChat's records (WSCHAT.md)
+  wschatRecordVisibility?: WschatRecordVisibility;
 }

@@ -10,6 +10,7 @@ import { getWorkspaceContext } from 'src/engine/twenty-orm/storage/orm-workspace
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
+import { WschatRecordVisibilityService } from 'src/engine/core-modules/wschat-bridge/services/wschat-record-visibility.service';
 
 describe('workspace context sharing enforcement', () => {
   it.each([true, false])(
@@ -28,6 +29,10 @@ describe('workspace context sharing enforcement', () => {
             },
           },
           { provide: RecordPermissionsReadService, useValue: {} },
+          {
+            provide: WschatRecordVisibilityService,
+            useValue: { resolve: jest.fn().mockResolvedValue(undefined) },
+          },
           {
             provide: EnterprisePlanService,
             useValue: { isValid: jest.fn().mockReturnValue(false) },

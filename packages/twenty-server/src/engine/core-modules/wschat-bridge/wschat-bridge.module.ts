@@ -22,6 +22,7 @@ import { CoreEntityCacheModule } from 'src/engine/core-entity-cache/core-entity-
 import { FileModule } from 'src/engine/core-modules/file/file.module';
 import { CoreWorkflowServicesModule } from 'src/engine/core-modules/workflow/core-workflow-services.module';
 import { WorkspaceManyOrAllFlatEntityMapsCacheModule } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.module';
+import { KeyValuePairEntity } from 'src/engine/core-modules/key-value-pair/key-value-pair.entity';
 import { KeyValuePairModule } from 'src/engine/core-modules/key-value-pair/key-value-pair.module';
 import { OnboardingModule } from 'src/engine/core-modules/onboarding/onboarding.module';
 import { TwoFactorAuthenticationMethodEntity } from 'src/engine/core-modules/two-factor-authentication/entities/two-factor-authentication-method.entity';
@@ -35,12 +36,14 @@ import { WorkspaceInvitationModule } from 'src/engine/core-modules/workspace-inv
 import { WorkspaceModule } from 'src/engine/core-modules/workspace/workspace.module';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { WschatBridgeApiKeysController } from 'src/engine/core-modules/wschat-bridge/controllers/wschat-bridge-api-keys.controller';
+import { WschatBridgeMemberAccessController } from 'src/engine/core-modules/wschat-bridge/controllers/wschat-bridge-member-access.controller';
 import { WschatBridgeWorkspacesController } from 'src/engine/core-modules/wschat-bridge/controllers/wschat-bridge-workspaces.controller';
 import { WschatBridgeController } from 'src/engine/core-modules/wschat-bridge/controllers/wschat-bridge.controller';
 import { WschatBridgeAuthorizeAppGuard } from 'src/engine/core-modules/wschat-bridge/guards/wschat-bridge-authorize-app.guard';
 import { WschatBridgeSecretGuard } from 'src/engine/core-modules/wschat-bridge/guards/wschat-bridge-secret.guard';
 import { WschatBridgeServiceUserConfiguredGuard } from 'src/engine/core-modules/wschat-bridge/guards/wschat-bridge-service-user-configured.guard';
 import { WschatBridgeActionsTargetModule } from 'src/engine/core-modules/wschat-bridge/wschat-bridge-actions-target.module';
+import { WschatRecordVisibilityModule } from 'src/engine/core-modules/wschat-bridge/wschat-record-visibility.module';
 import { WschatBridgeAssistantsGateMiddleware } from 'src/engine/core-modules/wschat-bridge/middlewares/wschat-bridge-assistants-gate.middleware';
 import { WschatWorkspaceMemberFindManyPreQueryHook } from 'src/engine/core-modules/wschat-bridge/query-hooks/wschat-workspace-member-find-many.pre-query.hook';
 import { WschatBridgeAssistantsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-assistants.service';
@@ -73,6 +76,9 @@ import { WschatBridgeFieldIconsService } from 'src/engine/core-modules/wschat-br
 import { WschatBridgeIndexViewRevertService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-index-view-revert.service';
 import { WschatBridgeWorkspaceSessionsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-sessions.service';
 import { WschatBridgeMemberListService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-member-list.service';
+import { WschatBridgeMemberAccessService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-member-access.service';
+import { WschatBridgeVisibilityIndexesService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-visibility-indexes.service';
+import { WschatBridgeHiddenFactsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-hidden-facts.service';
 import { WschatBridgeWorkspaceDeletionService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-deletion.service';
 import { WschatBridgeWorkspaceUsageService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-usage.service';
 import { WschatBridgeWorkspaceUpdateService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-update.service';
@@ -97,6 +103,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
       UserWorkspaceEntity,
       AppTokenEntity,
       TwoFactorAuthenticationMethodEntity,
+      KeyValuePairEntity,
     ]),
     TokenModule,
     WorkspaceDomainsModule,
@@ -127,6 +134,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CoreWorkflowServicesModule,
     WorkspaceManyOrAllFlatEntityMapsCacheModule,
     WschatBridgeActionsTargetModule,
+    WschatRecordVisibilityModule,
   ],
   providers: [
     WschatBridgeService,
@@ -166,6 +174,9 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     WschatBridgeIndexViewRevertService,
     WschatWorkspaceMemberFindManyPreQueryHook,
     WschatBridgeFieldIconsService,
+    WschatBridgeMemberAccessService,
+    WschatBridgeVisibilityIndexesService,
+    WschatBridgeHiddenFactsService,
     // Found by DefinedToolRegistryService through discovery (README, "AI chat: WSChat steps")
     AddWschatStepTool,
     { provide: APP_GUARD, useClass: WschatBridgeAuthorizeAppGuard },
@@ -177,6 +188,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     WschatBridgeController,
     WschatBridgeWorkspacesController,
     WschatBridgeApiKeysController,
+    WschatBridgeMemberAccessController,
   ],
 })
 export class WschatBridgeModule implements NestModule {

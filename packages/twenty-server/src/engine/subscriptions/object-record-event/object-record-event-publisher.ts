@@ -36,6 +36,7 @@ import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager
 import { type PermissionsAuthContext } from 'src/engine/permissions/principal/types/permissions-auth-context.type';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { WorkspaceEventBatch } from 'src/engine/workspace-event-emitter/types/workspace-event-batch.type';
+import { WschatRecordEventVisibilityService } from 'src/engine/core-modules/wschat-bridge/services/wschat-record-event-visibility.service';
 import { parseEventNameOrThrow } from 'src/engine/workspace-event-emitter/utils/parse-event-name';
 
 type StreamPermissionsContext = {
@@ -58,6 +59,7 @@ export class ObjectRecordEventPublisher {
     private readonly recordEventPermissionsReadService: RecordEventPermissionsReadService,
     private readonly workspaceOrmManager: WorkspaceOrmManager,
     private readonly userWorkspaceAuthContextService: UserWorkspaceAuthContextService,
+    private readonly wschatRecordEventVisibilityService: WschatRecordEventVisibilityService,
   ) {}
 
   async publish(
@@ -181,10 +183,25 @@ export class ObjectRecordEventPublisher {
       objectRecordEvent: ObjectRecordSubscriptionEvent;
     }[] = [];
 
+    // WSChat fork: conversations and calls an employee does not see in WSChat (WSCHAT.md)
     const readableEvents =
-      await this.recordEventPermissionsReadService.filterReadableEvents({
-        authContext: permissionsAuthContext,
-        eventBatch: workspaceEventBatch,
+      await this.wschatRecordEventVisibilityService.filterVisibleEvents({
+        workspaceId: workspaceEventBatch.workspaceId,
+        objectMetadata: workspaceEventBatch.objectMetadata,
+        flatObjectMetadataMaps: permissionsContext.flatObjectMetadataMaps,
+        flatFieldMetadataMaps: permissionsContext.flatFieldMetadataMaps,
+        events:
+          await this.recordEventPermissionsReadService.filterReadableEvents({
+            authContext: permissionsAuthContext,
+            eventBatch: workspaceEventBatch,
+          }),
+        resolveSubscriberAuthContext: () =>
+          this.findSubscriberAuthContext({
+            subscriberAuthContexts,
+            workspaceId: workspaceEventBatch.workspaceId,
+            userWorkspaceId,
+            applicationId: subscriberAuthContext.applicationId,
+          }),
       });
 
     for (const event of readableEvents) {

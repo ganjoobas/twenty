@@ -30,6 +30,22 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   services (README, "Starter layout"). Version 2 renames and sets the columns
   of the main conversation and call views while untouched, and appends WSChat
   columns to the main people and company views.
+- Record visibility (bridge README, "Record visibility"): an ordinary employee
+  sees in conversations and calls exactly what WSChat shows him, with our own
+  rule; upstream's enterprise row-level permissions are not used. Upstream
+  edits, all in AGPL files:
+  - `twenty-orm/repository/workspace-repository.ts`,
+    `applyRowLevelPermissionPredicateForAlias`: one call to the bridge's
+    `buildWschatRecordVisibilityCondition` per alias (reads, writes, joins);
+  - `twenty-orm/workspace-orm.manager.ts` resolves the employee's visibility
+    once per workspace context (`WschatRecordVisibilityService`, imported by
+    `twenty-orm.module.ts`); `storage/orm-workspace-context.storage.ts`,
+    `interfaces/workspace-internal-context.interface.ts` (one optional field
+    each) and `datasource/workspace-data-source.service.ts` (one line) carry it
+    to the repository; `__tests__/workspace-orm.manager.spec.ts` provides it;
+  - `subscriptions/object-record-event/object-record-event-publisher.ts`
+    (realtime events through `WschatRecordEventVisibilityService`) and
+    `subscriptions.module.ts` (imports its module).
 - `auth/constants/max-workspaces-without-organization-key.constant.ts`: the
   number of workspaces allowed without an enterprise key is raised from 5 to
   10000, because every WSChat client company gets its own workspace.

@@ -17,7 +17,7 @@ export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION_KEY =
   'WSCHAT_STARTER_LAYOUT_VERSION';
 
 // Raise it with new views tagged with the new number; a workspace only gets views newer than what it has
-export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 7;
+export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 8;
 
 // Version that switches off upstream's sample workflows (WschatBridgeSampleWorkflowsService)
 export const WSCHAT_BRIDGE_SAMPLE_WORKFLOWS_LAYOUT_VERSION = 3;
@@ -27,6 +27,9 @@ export const WSCHAT_BRIDGE_SAMPLE_ACTIONS_LAYOUT_VERSION = 4;
 
 // Version that gives existing fields their new icon; new workspaces get it from the field definition
 export const WSCHAT_BRIDGE_FIELD_ICONS_LAYOUT_VERSION = 7;
+
+// Version that hides the visibility facts on the views upstream shows a new field on (WschatBridgeHiddenFactsService)
+export const WSCHAT_BRIDGE_HIDDEN_FACTS_LAYOUT_VERSION = 8;
 
 export type WschatBridgeFieldIconDefinition = {
   reportName: string;

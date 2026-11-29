@@ -76,10 +76,13 @@ jobs:
         working-directory: packages/twenty-server
         run: npx tsgo -p tsconfig.json --noEmit
 
+      # twenty-orm and subscriptions: upstream specs of the files the record visibility hooks into
       - name: Unit tests (wschat-bridge)
         working-directory: packages/twenty-server
         run: |
           npx jest "$BRIDGE_DIR" \
+            src/engine/twenty-orm \
+            src/engine/subscriptions \
             src/modules/workflow/workflow-executor/workflow-actions/http-request \
             src/engine/core-modules/tool/tools/http-tool \
             --config=jest.config.mjs --ci

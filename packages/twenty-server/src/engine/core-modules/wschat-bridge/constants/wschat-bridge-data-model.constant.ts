@@ -1,6 +1,11 @@
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { FieldMetadataType, type TagColor } from 'twenty-shared/types';
 
+import {
+  WSCHAT_CALL_VISIBILITY_FIELDS,
+  WSCHAT_CONVERSATION_VISIBILITY_FIELDS,
+} from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-visibility-fields.constant';
+
 export const WSCHAT_BRIDGE_LOCALES = ['en', 'ru'] as const;
 
 export type WschatBridgeLocale = (typeof WSCHAT_BRIDGE_LOCALES)[number];
@@ -176,7 +181,29 @@ const relation = (
     relation: relationSpec,
   });
 
-const { TEXT, LINKS, DATE_TIME, NUMBER, BOOLEAN } = FieldMetadataType;
+const { TEXT, LINKS, DATE_TIME, NUMBER, BOOLEAN, ARRAY } = FieldMetadataType;
+
+const CONVERSATION_FACTS = WSCHAT_CONVERSATION_VISIBILITY_FIELDS;
+const CALL_FACTS = WSCHAT_CALL_VISIBILITY_FIELDS;
+
+// A visibility fact: read-only, written by WSChat only; a BOOLEAN one defaults to false (not visible)
+const fact = (
+  objectUniversalIdentifier: string,
+  universalIdentifier: string,
+  name: string,
+  type: FieldMetadataType,
+  en: string,
+  ru: string,
+): WschatBridgeFieldDefinition =>
+  field({
+    objectUniversalIdentifier,
+    universalIdentifier,
+    name,
+    type,
+    icon: 'IconEye',
+    label: { en: `Visibility: ${en}`, ru: `Видимость: ${ru}` },
+    ...(type === BOOLEAN ? { defaultValue: false } : {}),
+  });
 
 const imported = (
   objectUniversalIdentifier: string,
@@ -565,6 +592,62 @@ export const WSCHAT_BRIDGE_FIELDS: WschatBridgeFieldDefinition[] = [
     },
   ),
   imported(CONVERSATION, '7a4dbec7-d153-4e39-ae2e-ce27833f87c9'),
+  fact(
+    CONVERSATION,
+    '7e6e8047-1bd4-4b26-b757-38ae3d72c021',
+    CONVERSATION_FACTS.ready,
+    BOOLEAN,
+    'ready',
+    'готово',
+  ),
+  fact(
+    CONVERSATION,
+    'e7a063cc-dea9-447b-8f93-fa8318e0475c',
+    CONVERSATION_FACTS.assigneeId,
+    TEXT,
+    'assignee',
+    'ответственный',
+  ),
+  fact(
+    CONVERSATION,
+    '6b9c4db7-cedd-44fc-b0bd-8ce92fb56497',
+    CONVERSATION_FACTS.handoffId,
+    TEXT,
+    'handed to',
+    'передано',
+  ),
+  fact(
+    CONVERSATION,
+    'b795602d-2e8c-4d89-8261-06fc9be21676',
+    CONVERSATION_FACTS.queueId,
+    TEXT,
+    'queue',
+    'очередь',
+  ),
+  fact(
+    CONVERSATION,
+    'a2882d19-ab9b-48ea-81ee-c1e3e4910cb8',
+    CONVERSATION_FACTS.queueOpen,
+    BOOLEAN,
+    'open in queue',
+    'открыто в очереди',
+  ),
+  fact(
+    CONVERSATION,
+    'ae92f3fd-276e-4ba1-8a3d-39d0ff42e104',
+    CONVERSATION_FACTS.groupKey,
+    TEXT,
+    'group',
+    'группа',
+  ),
+  fact(
+    CONVERSATION,
+    '8f1be5fa-cab7-42e0-b8f7-2fce465c2a61',
+    CONVERSATION_FACTS.contactKey,
+    TEXT,
+    'contact',
+    'контакт',
+  ),
   // call
   field({
     objectUniversalIdentifier: CALL,
@@ -703,4 +786,20 @@ export const WSCHAT_BRIDGE_FIELDS: WschatBridgeFieldDefinition[] = [
     },
   ),
   imported(CALL, '40735816-fd59-41fb-b305-d962eb3a8a27'),
+  fact(
+    CALL,
+    'b75d6454-5fd3-4406-afd6-3efc883a7a79',
+    CALL_FACTS.viewerIds,
+    ARRAY,
+    'employees',
+    'сотрудники',
+  ),
+  fact(
+    CALL,
+    '77aa23e5-1dc6-483a-aa38-2b24d32e95e3',
+    CALL_FACTS.openToAll,
+    BOOLEAN,
+    'everyone',
+    'всем',
+  ),
 ];

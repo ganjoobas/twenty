@@ -25,6 +25,7 @@ import { convertClassNameToObjectMetadataName } from 'src/engine/workspace-manag
 import { NO_RECORD_READ_RESTRICTIONS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
+import { WschatRecordVisibilityService } from 'src/engine/core-modules/wschat-bridge/services/wschat-record-visibility.service';
 
 type OrmRepositoryOptions = WorkspaceRepositoryOptions & {
   useReplica?: boolean;
@@ -39,6 +40,7 @@ export class WorkspaceOrmManager {
     private readonly twentyConfigService: TwentyConfigService,
     private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly recordPermissionsReadService: RecordPermissionsReadService,
+    private readonly wschatRecordVisibilityService: WschatRecordVisibilityService,
   ) {}
 
   getRepository<T extends ObjectLiteral = ObjectRecord>(
@@ -173,6 +175,10 @@ export class WorkspaceOrmManager {
       billingEntitlements,
       permissionsPrincipals,
       recordReadRestrictions,
+      wschatRecordVisibility: await this.wschatRecordVisibilityService.resolve({
+        authContext,
+        flatObjectMetadataMaps,
+      }),
     };
   }
 

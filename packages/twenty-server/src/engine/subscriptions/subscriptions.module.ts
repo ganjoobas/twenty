@@ -21,6 +21,7 @@ import { QueueJobEventListener } from 'src/engine/subscriptions/queue-job-event/
 import { SubscriptionService } from 'src/engine/subscriptions/subscription.service';
 import { WorkspaceEventBroadcaster } from 'src/engine/subscriptions/workspace-event-broadcaster/workspace-event-broadcaster.service';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
+import { WschatRecordEventVisibilityModule } from 'src/engine/core-modules/wschat-bridge/wschat-record-event-visibility.module';
 
 @Global()
 @Module({
@@ -34,6 +35,7 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     PermissionsModule,
     RecordShareModule,
     UserWorkspaceModule,
+    WschatRecordEventVisibilityModule,
   ],
   providers: [
     SubscriptionService,

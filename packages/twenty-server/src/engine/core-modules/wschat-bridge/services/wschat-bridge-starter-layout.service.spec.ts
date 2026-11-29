@@ -96,6 +96,10 @@ describe('WschatBridgeStarterLayoutService', () => {
     })),
   };
 
+  const hiddenFactsService = {
+    apply: jest.fn(async () => ({ changed: [] as string[] })),
+  };
+
   const service = new WschatBridgeStarterLayoutService(
     keyValuePairService as never,
     workspaceCacheService as never,
@@ -106,6 +110,7 @@ describe('WschatBridgeStarterLayoutService', () => {
     sampleActionWorkflowsService as never,
     indexViewRevertService as never,
     fieldIconsService as never,
+    hiddenFactsService as never,
   );
 
   beforeEach(() => {
@@ -185,7 +190,7 @@ describe('WschatBridgeStarterLayoutService', () => {
       'wschatCall.index',
       'wschatCall.main',
     ]);
-    expect(storedVersion).toBe(7);
+    expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
   });
 
   it('should give a workspace at version 2 only the workflow switch-off, and keep 2 if it fails', async () => {
@@ -311,7 +316,35 @@ describe('WschatBridgeStarterLayoutService', () => {
     });
 
     expect(retried.starterLayoutChanged).toEqual(['task.wschatShow']);
+    expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
+  });
+
+  it('should hide the visibility facts only at version 8, and keep 7 if that fails', async () => {
+    storedVersion = 7;
+    hiddenFactsService.apply.mockRejectedValueOnce(new Error('locked'));
+
+    const failed = await service.apply({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+      actions: ACTIONS,
+    });
+
+    expect(fieldIconsService.apply).not.toHaveBeenCalled();
+    expect(failed.starterLayoutFailed).toEqual(['visibility facts: locked']);
     expect(storedVersion).toBe(7);
+
+    hiddenFactsService.apply.mockResolvedValueOnce({
+      changed: ['visibilityFacts'],
+    });
+
+    const retried = await service.apply({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+      actions: ACTIONS,
+    });
+
+    expect(retried.starterLayoutChanged).toEqual(['visibilityFacts']);
+    expect(storedVersion).toBe(8);
   });
 
   it('should create the action samples once, and wait for a call bringing actions', async () => {
@@ -342,7 +375,7 @@ describe('WschatBridgeStarterLayoutService', () => {
       'workflowSample.closedConversationMessage',
       'workflowSample.scheduledReminder',
     ]);
-    expect(storedVersion).toBe(7);
+    expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
   });
 
   // The live defect of image 11: creation brings no actions, so nothing was recorded and every enforce

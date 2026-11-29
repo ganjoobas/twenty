@@ -4,6 +4,7 @@ import { TypeORMModule } from 'src/database/typeorm/typeorm.module';
 import { WorkspaceBillingEntitlementsCacheModule } from 'src/engine/core-modules/billing/workspace-billing-entitlements-cache.module';
 import { EnterpriseModule } from 'src/engine/core-modules/enterprise/enterprise.module';
 import { UsageLimitModule } from 'src/engine/core-modules/usage-limit/usage-limit.module';
+import { WschatRecordVisibilityModule } from 'src/engine/core-modules/wschat-bridge/wschat-record-visibility.module';
 import { WorkspaceFeatureFlagsMapCacheModule } from 'src/engine/metadata-modules/workspace-feature-flags-map-cache/workspace-feature-flags-map-cache.module';
 import { PermissionsModule } from 'src/engine/permissions/permissions.module';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
@@ -22,6 +23,7 @@ import { WorkspaceQueryExecutorModule } from 'src/engine/workspace-query-executo
     WorkspaceCacheModule,
     WorkspaceQueryExecutorModule,
     PermissionsModule,
+    WschatRecordVisibilityModule,
   ],
   providers: [WorkspaceOrmManager, WorkspaceDataSourceService],
   exports: [WorkspaceOrmManager],

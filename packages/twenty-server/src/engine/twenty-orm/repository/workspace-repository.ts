@@ -91,6 +91,7 @@ import { compileTwentyOrmStatement } from 'src/engine/twenty-orm/utils/compile-t
 import { escapeIdentifier } from 'src/engine/workspace-manager/workspace-migration/utils/remove-sql-injection.util';
 import { renderReadableCondition } from 'src/engine/twenty-orm/sql/utils/render-readable-condition.util';
 import { serializeJsonbWriteValue } from 'src/engine/twenty-orm/sql/utils/serialize-jsonb-write-value.util';
+import { buildWschatRecordVisibilityCondition } from 'src/engine/core-modules/wschat-bridge/utils/build-wschat-record-visibility-condition.util';
 import {
   type WorkspaceRelationShape,
   type WorkspaceTableShape,
@@ -2105,6 +2106,20 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   }): Promise<void> {
     if (!queryBuilder.markRowLevelPermissionApplied(alias)) {
       return;
+    }
+
+    // WSChat fork: conversations and calls an employee does not see in WSChat (WSCHAT.md)
+    const wschatCondition = buildWschatRecordVisibilityCondition({
+      visibility: this.options.internalContext.wschatRecordVisibility,
+      alias,
+      tableShape: this.options.tableShapeByObjectMetadataId(
+        flatObjectMetadata.id,
+      ),
+      getTableShape: this.options.tableShapeByObjectMetadataId,
+    });
+
+    if (isDefined(wschatCondition)) {
+      this.addConditionForAlias({ queryBuilder, alias, ...wschatCondition });
     }
 
     const condition = await this.buildPermissionsConditionForAlias({

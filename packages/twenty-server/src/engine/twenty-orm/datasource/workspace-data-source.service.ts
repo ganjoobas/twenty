@@ -66,6 +66,7 @@ export class WorkspaceDataSourceService {
       recordAccessGroupWrite: this.recordAccessGroupWriteService,
       recordAccessGroupQueue: this.recordAccessGroupWriteService,
       coreDataSource: this.coreDataSource,
+      wschatRecordVisibility: workspaceContext.wschatRecordVisibility,
     };
   }
 }

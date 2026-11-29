@@ -18,6 +18,7 @@ import {
   type WschatBridgeFieldsPlan,
 } from 'src/engine/core-modules/wschat-bridge/utils/plan-bridge-data-model.util';
 import { retryWhileSchemaBusy } from 'src/engine/core-modules/wschat-bridge/utils/schema-busy-retry.util';
+import { WschatBridgeVisibilityIndexesService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-visibility-indexes.service';
 import { FieldMetadataService } from 'src/engine/metadata-modules/field-metadata/services/field-metadata.service';
 import { ObjectMetadataService } from 'src/engine/metadata-modules/object-metadata/object-metadata.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -48,6 +49,7 @@ export class WschatBridgeDataModelService {
     private readonly objectMetadataService: ObjectMetadataService,
     private readonly fieldMetadataService: FieldMetadataService,
     private readonly applicationService: ApplicationService,
+    private readonly visibilityIndexesService: WschatBridgeVisibilityIndexesService,
   ) {}
 
   // locale given: labels follow it; absent: labels are left alone and new items get English ones
@@ -124,10 +126,14 @@ export class WschatBridgeDataModelService {
       );
     }
 
+    const createdIndexNames =
+      await this.visibilityIndexesService.ensure(workspaceId);
+
     const result: WschatBridgeDataModelResult = {
       dataModelCreated: [
         ...objectsPlan.toCreate.map(({ nameSingular }) => nameSingular),
         ...createdFieldNames,
+        ...createdIndexNames,
       ],
       dataModelRepaired: [
         ...objectsPlan.toUpdate.map(({ nameSingular }) => nameSingular),

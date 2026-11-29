@@ -635,6 +635,8 @@ rejects any other value. Channel values (`ch`): `WHATSAPP`, `WHATSAPP_BUSINESS`,
 | wschatConversation | `isNewClient` | BOOLEAN | |
 | wschatConversation | `wschatUrl` | LINKS | |
 | wschatConversation | `wschatImported` | BOOLEAN, default `false`, not null | |
+| wschatConversation | `wschatReady`, `wschatQueueOpen` | BOOLEAN, default `false`, not null; visibility facts | |
+| wschatConversation | `wschatAssigneeId`, `wschatHandoffId`, `wschatQueueId`, `wschatGroupKey`, `wschatContactKey` | TEXT; visibility facts | |
 | wschatConversation | `person` → person, `responsible` → workspaceMember | RELATION (many-to-one) | |
 | wschatCall | `wschatCallId` (unique), `outcomeNote`, `summary` | TEXT | |
 | wschatCall | `direction` | SELECT | `INBOUND`, `OUTBOUND` |
@@ -645,6 +647,8 @@ rejects any other value. Channel values (`ch`): `WHATSAPP`, `WHATSAPP_BUSINESS`,
 | wschatCall | `durationSeconds` | NUMBER | |
 | wschatCall | `wschatUrl` | LINKS | |
 | wschatCall | `wschatImported` | BOOLEAN, default `false`, not null | |
+| wschatCall | `wschatViewerIds` | ARRAY (text); visibility fact | |
+| wschatCall | `wschatOpenToAll` | BOOLEAN, default `false`, not null; visibility fact | |
 | wschatCall | `person` → person, `answeredBy` → workspaceMember, `conversation` → wschatConversation | RELATION (many-to-one) | |
 
 A SELECT cannot be created without options (`validate-field-metadata-input-options.util.ts`),
@@ -684,8 +688,9 @@ part-way is finished by the next one):
    call (one migration, relations included).
 4. Labels and reactivation of existing fields and of the relation lists: one
    `updateOneField` per changed field.
+5. Missing visibility indexes: one migration (see "Record visibility").
 
-A fresh workspace therefore costs 3 migrations in English and 8 in Russian (the
+A fresh workspace therefore costs 4 migrations in English and 9 in Russian (the
 5 relation lists are created with English labels, to keep their names stable,
 then relabelled). An object or field with our name that is not ours (another
 universal identifier) or has another type/uniqueness is never touched and is
@@ -852,6 +857,12 @@ view. Standard objects have only the INDEX table.
 while it still has `IconMessageShare`, the icon it was created with; another
 icon is the company's (`starterLayoutSkipped`). New workspaces create the
 field with `IconWschat` already. Changed: `starterLayoutChanged`.
+
+**Visibility facts** (version 8, `services/wschat-bridge-hidden-facts.service.ts`):
+the columns upstream shows for a new field (INDEX tables, record-page FIELDS
+widgets, any other view of the two objects) are hidden for the nine visibility
+facts, in one migration (`starterLayoutChanged`: `visibilityFacts`). Once: a
+company that shows them again keeps them.
 
 **Sample workflows** (version 3, `services/wschat-bridge-sample-workflows.service.ts`):
 upstream's `prefillWorkflows` creates "Quick Lead" (manual) and "Create company
@@ -1079,6 +1090,143 @@ WSChat reads and writes with its service key (`Authorization: Bearer <token>`).
 - Rate limits: `API_RATE_LIMITING_SHORT_TTL_IN_MS` / `_SHORT_LIMIT` (default
   100 per second) and `API_RATE_LIMITING_LONG_TTL_IN_MS` / `_LONG_LIMIT`
   (default 100 per minute).
+
+## Record visibility
+
+An ordinary employee sees in `wschatConversation` and `wschatCall` exactly what
+WSChat shows him. Our own implementation; upstream's row-level permissions
+(enterprise-licensed: predicates, access groups, record shares) are neither
+used, imported nor switched on.
+
+**Facts on records**, written only by WSChat's key (see "WSChat data model";
+read-only in the UI, hidden from views by starter layout version 8):
+
+- conversation: `wschatReady`, `wschatAssigneeId` (membership id or null),
+  `wschatHandoffId` (set only while unassigned and handed by the robot),
+  `wschatQueueId`, `wschatQueueOpen` (open and unassigned and ready),
+  `wschatGroupKey` (`"<queueId>:<waha|telegram|waba>"` for group and channel
+  chats, else null), `wschatContactKey` (WSChat contact id);
+- call: `wschatViewerIds` (who answered, call segments, the linked
+  conversation's assignee), `wschatOpenToAll` (unanswered, no segment member).
+
+Indexes (`services/wschat-bridge-visibility-indexes.service.ts`, part of the
+data model, fixed universal identifiers, built inside the call): BTREE on the
+assignee, handoff, queue and group key of conversations, GIN on
+`wschatViewerIds`. They are workspace custom indexes (5 of upstream's 10 per
+object). A failure is only logged; the next `enforce` tries again. Created ones
+are listed in `dataModelCreated` as `<object>.<field>:index`.
+
+### `PUT /wschat-bridge/workspaces/:workspaceId/member-access` → `200`
+
+Body: the whole current list, `[{ "email", "access" }]` (`{ "members": [...] }`
+is accepted too):
+
+```json
+[{ "email": "anna@acme.kg", "access": { "membershipId": "…", "conversationsAllowed": true, "callsAllowed": true, "seesAll": false, "queueIds": ["…"], "groupKeys": ["…:waha"], "groupWhitelist": null } }]
+```
+
+- `membershipId`: non-empty opaque string; ids and keys at most 200 characters,
+  lists at most 5000 items. `groupWhitelist` is required: `null` = no
+  whitelist, `[]` = no group chat. `callsAllowed` may be left out (older
+  WSChat): stored as `false`. Unknown keys are dropped.
+- E-mails are matched (trimmed, any case) to this workspace's current members;
+  others are counted as `unmatched`. The same e-mail twice: `400 INVALID_INPUT`,
+  nothing written. `404 WORKSPACE_NOT_FOUND`, `409 WORKSPACE_NOT_READY` as usual.
+- Replace semantics, one transaction: every row of this workspace is deleted
+  and the new set inserted, so a member left out loses his row (sees nothing).
+  Other workspaces are not touched. Response
+  `{ "stored": 12, "removed": 1, "unmatched": 0 }`; the log line carries the
+  same counts only.
+
+Storage: one `core.keyValuePair` row per (workspace, CRM user), type
+`CONFIG_VARIABLE`, key `WSCHAT_MEMBER_ACCESS`, `userId` set, no application,
+never on `workspaceMember` (members can edit their own member record). Rows go
+with the workspace or the user (cascade). The workspace's map is cached in Redis
+(`engine:workspace`, 60 s), dropped after each write, so every server and worker
+process sees it; a read that raced the write is stale for one TTL at most. A
+stored value of another shape counts as no row.
+
+### Who is filtered
+
+`services/wschat-record-visibility.service.ts`, decided once per workspace
+context (`WorkspaceOrmManager.loadWorkspaceContext`):
+
+- filtered: a signed-in user of the workspace (also through an OAuth app such as
+  an MCP assistant, the AI chat, or impersonation: the context is the user's)
+  whose roles are all not full-access; a pending-activation user;
+- full access (not filtered): the standard Admin role (the service user), our
+  Company admin role, and any other role with `canReadAllObjectRecords` except
+  upstream's standard Member role (`MEMBER_ROLE_UNIVERSAL_IDENTIFIER`), which is
+  the ordinary employee's role; only an Admin can create such a role here;
+- never filtered: API keys (WSChat's service key and company keys), applications
+  without a user (workflows, logic functions, agents running on their own), the
+  system, and repositories without permission checks (system work);
+- a workspace without our two objects: nothing to filter.
+
+A filtered member without a row sees nothing of the two objects.
+
+### The rule (member M)
+
+- conversation: `wschatReady` AND `M.conversationsAllowed` AND
+  (`wschatGroupKey IS NULL` OR (`wschatGroupKey = ANY(M.groupKeys)` AND
+  (`M.groupWhitelist IS NULL` OR `wschatContactKey = ANY(M.groupWhitelist)`)))
+  AND (`M.seesAll` OR `wschatAssigneeId = M.membershipId` OR
+  `wschatHandoffId = M.membershipId` OR (`wschatQueueOpen` AND
+  `wschatQueueId = ANY(M.queueIds)`)). Being allowed into a group chat is an
+  extra condition, never another way in.
+- call: `M.callsAllowed` AND (`M.seesAll` OR `wschatOpenToAll` OR
+  `M.membershipId = ANY(wschatViewerIds)`).
+- any other object with a many-to-one relation to a conversation or a call
+  (timeline activities, note and task targets, attachments, chat thread
+  targets, …, found from the data model, not listed): a row shows only while
+  each such foreign key is null or points at a visible record. A call's own
+  `conversation` relation does not hide the call (it keeps its rule; the joined
+  conversation reads as empty).
+- NULL facts never match; a table missing a fact column (data model not
+  completed) shows nothing.
+
+One expression (`utils/wschat-visibility-expression.util.ts`) is rendered to
+SQL (bound parameters, `IS TRUE`, `= ANY(...)`, no negation) and evaluated in
+memory for realtime events, so both agree (truth tables in
+`build-wschat-visibility-rules.util.spec.ts`).
+
+### Where it is enforced
+
+Two upstream hook points, both AGPL files (WSCHAT.md lists every edit):
+
+- `WorkspaceRepository.applyRowLevelPermissionPredicateForAlias`
+  (`twenty-orm/repository/workspace-repository.ts`): the place upstream adds its
+  own read and write conditions per alias, for the main table and every joined
+  or EXISTS-filtered relation. One call to
+  `buildWschatRecordVisibilityCondition` adds ours (main alias: row access
+  condition; joined alias: join condition). Upstream's call into its enterprise
+  services there is not touched. The visibility comes through the ORM context
+  (`orm-workspace-context.storage.ts`, `workspace-internal-context.interface.ts`,
+  `workspace-data-source.service.ts`, resolved in `workspace-orm.manager.ts`).
+- `ObjectRecordEventPublisher.processObjectRecordStreamEvents`
+  (`subscriptions/object-record-event/object-record-event-publisher.ts`): after
+  upstream's own event filter, `WschatRecordEventVisibilityService` keeps only
+  the events the subscriber may see (our objects in memory, by the state after
+  the change or the last one; other objects by reading their targets through
+  the subscriber's own repositories). A subscriber that cannot be resolved gets
+  none of them.
+
+Paths covered through the repository hook (specs in `__tests__/`): lists,
+views, boards and calendars; counts, aggregates, group-by (also its ranked
+subquery) and dashboards; find one by id; update, soft delete, restore and
+destroy by id or by filter, batch update and upsert matches (a hidden record is
+not writable, so nothing happens); nested relations (person page lists, a
+call's conversation, relation counts, the lateral per-parent limit); relation
+filters and sorts; global search and record pickers; CSV export (runs the find
+runner as the requester); AI chat and MCP record tools (the common runners as
+the user); merge (a hidden id is "not found"); timeline activities and the
+other related rows. Realtime: the publisher hook.
+
+Not covered by design: creating a conversation or call as a member (upstream's
+create path has no row condition; a member-made record without facts is
+invisible even to him); an upsert of a hidden record's unique key by a member
+fails as a duplicate, so it reveals that the key exists; workflows and API keys
+read everything (they are not employees).
 
 ## Server settings this design relies on
 
