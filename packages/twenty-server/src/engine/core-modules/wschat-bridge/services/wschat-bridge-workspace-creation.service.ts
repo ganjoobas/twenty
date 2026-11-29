@@ -128,6 +128,9 @@ export class WschatBridgeWorkspaceCreationService {
       input.locale ?? 'en',
     );
 
+    // Never throws; outside the rollback like the data model
+    await this.rolesService.closeMemberAgentChatChannels(workspace.id);
+
     // Never throws; the samples' HTTP steps take their token from it
     await this.actionsTargetService.store(workspace.id, input.actions);
 
@@ -349,8 +352,6 @@ export class WschatBridgeWorkspaceCreationService {
       role: WSCHAT_BRIDGE_COMPANY_ADMIN_ROLE,
       label: input.adminRoleLabel?.trim(),
     });
-
-    await this.rolesService.closeMemberAgentChatChannels(workspace.id);
 
     // The company's own admin joins like any member WSChat adds later
     await this.memberUpsertService.upsertMember(workspace.id, {

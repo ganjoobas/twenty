@@ -96,9 +96,6 @@ export class WschatBridgeWorkspaceEnforcementService {
       label: adminRoleLabel?.trim(),
     });
 
-    const memberRoleFixed =
-      await this.rolesService.closeMemberAgentChatChannels(workspace.id);
-
     const { convertedAdmins, unexpectedRoles } = await this.convertHumanAdmins(
       workspace,
       companyAdminRole.roleId,
@@ -122,6 +119,10 @@ export class WschatBridgeWorkspaceEnforcementService {
 
     // Last on purpose: every lockdown step above has already been applied when the data model fails
     const dataModel = await this.ensureDataModelOrThrow(workspace.id, locale);
+
+    // After the data model, so it can never keep the visibility fields out; never fails the call
+    const memberRoleFixed =
+      await this.rolesService.closeMemberAgentChatChannels(workspace.id);
 
     // Needs our fields, so after the data model; reports its failures instead of throwing
     const starterLayout = await this.starterLayoutService.apply({

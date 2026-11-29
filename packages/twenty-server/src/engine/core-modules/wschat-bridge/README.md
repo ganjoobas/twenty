@@ -419,9 +419,7 @@ with `DELETE …/members`).
    First, so a later failing step never leaves them open.
 1. Service user becomes a member with the standard Admin role (repairing a
    half-made membership).
-2. Company-admin role created or its label, switches and flags re-applied;
-   the standard Member role stops reading every AI chat channel
-   (`memberRoleFixed`, see "Record visibility").
+2. Company-admin role created or its label, switches and flags re-applied.
 3. Every human on the standard Admin role moves to the company-admin role (after
    step 1, so the last-admin rule is not hit). Humans on any other role than
    company admin or Member are left alone and counted.
@@ -431,7 +429,9 @@ with `DELETE …/members`).
 6. Pending invitations and approved access domains deleted. Then `actions`,
    when sent, is stored ("WSChat token"); a failure is logged by error type
    only and reported as `actionsTargetStored: false`, never fails the call.
-7. Last, after every lockdown step: the WSChat data model is completed. When
+7. Last, after every lockdown step: the WSChat data model is completed; then
+   the standard Member role stops reading every AI chat channel
+   (`memberRoleFixed`, never fails the call, see "Record visibility"). When
    it fails, the earlier steps stay applied and the call answers
    `500 DATA_MODEL_FAILED` (or `409 SCHEMA_BUSY`); repeating it finishes the
    model. Without `locale` existing labels are left as they are.
@@ -1223,7 +1223,7 @@ All hook points are in AGPL files; WSCHAT.md lists every edit.
   attachment or any other row cannot be filed under a hidden record.
 - Merging people (`common-merge-many-query-runner.service.ts`,
   `mergeRelatedRecordsIntoPriorityRecord`): conversations and calls of the
-  merged records move to the kept one only when the employee sees all of them,
+  records merged away move to the kept one only when the employee sees all of them,
   through the system repository (they are read-only for him); otherwise the
   merge is refused with «Объединить нельзя: у этих записей есть обращения или
   звонки, которые вам не видны. Попросите администратора.» (English for a member
@@ -1244,7 +1244,9 @@ All hook points are in AGPL files; WSCHAT.md lists every edit.
   reading their targets through the subscriber's own repositories. Every
   subscriber gets his own copies of the records, so relations upstream attaches
   for one stream never reach another. A subscriber that cannot be resolved gets
-  none of them.
+  none of them. The links of an object are read once per object version; if its
+  table shape cannot be built, its events are withheld only when it has a
+  many-to-one relation to our objects, and every other stream and object goes on.
 
 Paths covered through the read hook (specs in `__tests__/`): lists, views,
 boards and calendars; counts, aggregates, group-by (also its ranked subquery)
@@ -1258,6 +1260,8 @@ other related rows.
 Agent chat channels: `enforce` and creation switch `canAccessAllAgentChatChannels`
 off on the standard Member role (`WschatBridgeRolesService.closeMemberAgentChatChannels`),
 so members do not read the AI chats admins share; reported as `memberRoleFixed`.
+It runs after the data model and never fails the call (a failure is logged by
+type and reported as `false`; the next `enforce` tries again).
 
 Cost for a filtered employee: one Redis read of his own entry per request (on a
 miss, one indexed `core.keyValuePair` read) and an in-memory role lookup; no

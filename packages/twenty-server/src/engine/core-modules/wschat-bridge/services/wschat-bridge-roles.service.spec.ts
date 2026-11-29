@@ -1,13 +1,13 @@
+import { Logger } from '@nestjs/common';
+
 import { WschatBridgeRolesService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-roles.service';
 
 const buildService = (canAccessAllAgentChatChannels: boolean) => {
   const roleService = {
-    getRoleByUniversalIdentifier: jest
-      .fn()
-      .mockResolvedValue({
-        id: 'member-role-id',
-        canAccessAllAgentChatChannels,
-      }),
+    getRoleByUniversalIdentifier: jest.fn().mockResolvedValue({
+      id: 'member-role-id',
+      canAccessAllAgentChatChannels,
+    }),
     updateRole: jest.fn().mockResolvedValue(undefined),
   };
 
@@ -36,6 +36,18 @@ describe('WschatBridgeRolesService.closeMemberAgentChatChannels', () => {
       },
       workspaceId: 'workspace-id',
     });
+  });
+
+  it('never throws: a failed update reports nothing fixed', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { service, roleService } = buildService(true);
+
+    roleService.updateRole.mockRejectedValueOnce(new Error('schema busy'));
+
+    await expect(
+      service.closeMemberAgentChatChannels('workspace-id'),
+    ).resolves.toBe(false);
+    jest.restoreAllMocks();
   });
 
   it('changes nothing when it is already off', async () => {

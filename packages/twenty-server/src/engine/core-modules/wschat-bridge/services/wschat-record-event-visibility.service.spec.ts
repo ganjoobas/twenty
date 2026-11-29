@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 import { type ObjectRecordEvent } from 'twenty-shared/database-events';
 
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -12,6 +14,31 @@ import {
 } from 'src/engine/core-modules/wschat-bridge/__tests__/wschat-visibility-test-workspace.util';
 import { WschatRecordEventVisibilityService } from 'src/engine/core-modules/wschat-bridge/services/wschat-record-event-visibility.service';
 import { type WschatRecordVisibility } from 'src/engine/core-modules/wschat-bridge/types/wschat-record-visibility.type';
+import { buildWorkspaceTableShape } from 'src/engine/twenty-orm/table-shape/utils/build-workspace-table-shape.util';
+
+jest.mock(
+  'src/engine/twenty-orm/table-shape/utils/build-workspace-table-shape.util',
+  () => {
+    const actual = jest.requireActual(
+      'src/engine/twenty-orm/table-shape/utils/build-workspace-table-shape.util',
+    );
+
+    return {
+      buildWorkspaceTableShape: jest.fn(actual.buildWorkspaceTableShape),
+    };
+  },
+);
+
+const buildTableShape = jest.mocked(buildWorkspaceTableShape);
+const { buildWorkspaceTableShape: actualBuildWorkspaceTableShape } =
+  jest.requireActual(
+    'src/engine/twenty-orm/table-shape/utils/build-workspace-table-shape.util',
+  );
+
+afterEach(() => {
+  buildTableShape.mockImplementation(actualBuildWorkspaceTableShape);
+  jest.restoreAllMocks();
+});
 
 const SUBSCRIBER = {
   type: 'user',
@@ -68,10 +95,14 @@ const buildService = ({
   );
 
   return {
-    filter: (objectMetadataId: string, events: ObjectRecordEvent[]) =>
+    filter: (
+      objectMetadataId: string,
+      events: ObjectRecordEvent[],
+      objectMetadata = findTestObject(objectMetadataId),
+    ) =>
       service.filterVisibleEvents({
         workspaceId: TEST_WORKSPACE_ID,
-        objectMetadata: findTestObject(objectMetadataId),
+        objectMetadata,
         flatObjectMetadataMaps,
         flatFieldMetadataMaps,
         events,
@@ -216,6 +247,51 @@ describe('WschatRecordEventVisibilityService', () => {
       'wschatConversation',
     );
     expect(find).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the links of an object once, whatever the number of streams', async () => {
+    const { filter } = buildService({ visibility: null });
+    const timelineActivity = { ...findTestObject(OBJECT_IDS.timelineActivity) };
+
+    buildTableShape.mockClear();
+
+    await filter(
+      OBJECT_IDS.timelineActivity,
+      [event({ after: {} })],
+      timelineActivity,
+    );
+    await filter(
+      OBJECT_IDS.timelineActivity,
+      [event({ after: {} })],
+      timelineActivity,
+    );
+
+    expect(buildTableShape).toHaveBeenCalledTimes(1);
+  });
+
+  it('withholds only objects pointing at ours when their links cannot be read', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    buildTableShape.mockImplementation(() => {
+      throw new Error('broken field');
+    });
+    const { filter, resolveSubscriberAuthContext } = buildService();
+    const onPerson = [event({ after: { id: 'person' } })];
+
+    // A fresh object version, so nothing is cached for it
+    const timelineActivity = { ...findTestObject(OBJECT_IDS.timelineActivity) };
+    const person = { ...findTestObject(OBJECT_IDS.person) };
+
+    await expect(
+      filter(
+        OBJECT_IDS.timelineActivity,
+        [event({ after: {} })],
+        timelineActivity,
+      ),
+    ).resolves.toEqual([]);
+    await expect(filter(OBJECT_IDS.person, onPerson, person)).resolves.toEqual(
+      onPerson,
+    );
+    expect(resolveSubscriberAuthContext).not.toHaveBeenCalled();
   });
 
   it('leaves events of unrelated objects alone without resolving the subscriber', async () => {

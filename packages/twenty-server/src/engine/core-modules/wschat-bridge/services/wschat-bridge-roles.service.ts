@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
@@ -15,6 +15,8 @@ import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-appl
 
 @Injectable()
 export class WschatBridgeRolesService {
+  private readonly logger = new Logger(WschatBridgeRolesService.name);
+
   constructor(
     private readonly roleService: RoleService,
     private readonly rolePermissionsService: RolePermissionsService,
@@ -42,26 +44,35 @@ export class WschatBridgeRolesService {
     return this.resolveMemberRoleIdOrThrow(workspaceId);
   }
 
-  // Members do not read every AI chat channel (admins share theirs there); true when this call switched it off
+  // Members do not read every AI chat channel (admins share theirs there); true when this call switched it off.
+  // Never throws: a failure is logged by type and retried by the next enforce
   async closeMemberAgentChatChannels(workspaceId: string): Promise<boolean> {
-    const memberRole = await this.roleService.getRoleByUniversalIdentifier({
-      universalIdentifier: MEMBER_ROLE_UNIVERSAL_IDENTIFIER,
-      workspaceId,
-    });
+    try {
+      const memberRole = await this.roleService.getRoleByUniversalIdentifier({
+        universalIdentifier: MEMBER_ROLE_UNIVERSAL_IDENTIFIER,
+        workspaceId,
+      });
 
-    if (!isDefined(memberRole) || !memberRole.canAccessAllAgentChatChannels) {
+      if (!isDefined(memberRole) || !memberRole.canAccessAllAgentChatChannels) {
+        return false;
+      }
+
+      await this.roleService.updateRole({
+        input: {
+          id: memberRole.id,
+          update: { canAccessAllAgentChatChannels: false },
+        },
+        workspaceId,
+      });
+
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `Workspace ${workspaceId}: Member role still reads every AI chat channel (${error instanceof Error ? error.name : typeof error})`,
+      );
+
       return false;
     }
-
-    await this.roleService.updateRole({
-      input: {
-        id: memberRole.id,
-        update: { canAccessAllAgentChatChannels: false },
-      },
-      workspaceId,
-    });
-
-    return true;
   }
 
   async resolveMemberRoleIdOrThrow(workspaceId: string): Promise<string> {

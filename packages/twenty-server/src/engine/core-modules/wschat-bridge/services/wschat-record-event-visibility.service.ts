@@ -13,14 +13,17 @@ import {
   findWschatVisibilityObjectIds,
   isWschatVisibilityObject,
   type WschatVisibilityForeignKey,
+  type WschatVisibilityObjectIds,
 } from 'src/engine/core-modules/wschat-bridge/utils/find-wschat-visibility-objects.util';
 import {
   collectWschatVisibilityColumns,
   evaluateWschatVisibility,
 } from 'src/engine/core-modules/wschat-bridge/utils/wschat-visibility-expression.util';
+import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/flat-field-metadata.type';
+import { isMorphOrRelationFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { buildWorkspaceTableShape } from 'src/engine/twenty-orm/table-shape/utils/build-workspace-table-shape.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
@@ -35,6 +38,30 @@ const deliveredRecord = ({
 
 const copyRecord = (record: unknown) =>
   isObject(record) ? { ...record } : record;
+
+// Plain metadata read that cannot fail, for when the table shape could not be built
+const pointsAtWschatObjects = ({
+  objectMetadata,
+  flatFieldMetadataMaps,
+  objectIds,
+}: {
+  objectMetadata: FlatObjectMetadata;
+  flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
+  objectIds: WschatVisibilityObjectIds;
+}): boolean =>
+  objectMetadata.fieldIds.some((fieldId) => {
+    const field = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: fieldId,
+      flatEntityMaps: flatFieldMetadataMaps,
+    });
+
+    return (
+      isDefined(field) &&
+      isMorphOrRelationFlatFieldMetadata(field) &&
+      field.settings?.relationType === RelationType.MANY_TO_ONE &&
+      isWschatVisibilityObject(objectIds, field.relationTargetObjectMetadataId)
+    );
+  });
 
 // Upstream enriches the delivered records with relations in place; a copy per subscriber keeps one stream's
 // relations out of another's payload
@@ -58,6 +85,10 @@ const copyEvent = <TEvent extends ObjectRecordEvent>(event: TEvent): TEvent =>
 @Injectable()
 export class WschatRecordEventVisibilityService {
   private readonly logger = new Logger(WschatRecordEventVisibilityService.name);
+  private readonly foreignKeysByObject = new WeakMap<
+    FlatEntityMaps<FlatFieldMetadata>,
+    WeakMap<FlatObjectMetadata, WschatVisibilityForeignKey[]>
+  >();
 
   constructor(
     private readonly recordVisibilityService: WschatRecordVisibilityService,
@@ -104,14 +135,23 @@ export class WschatRecordEventVisibilityService {
     const isOwnObject = isWschatVisibilityObject(objectIds, objectMetadata.id);
     const foreignKeys = isOwnObject
       ? []
-      : findWschatVisibilityForeignKeys(
+      : this.findForeignKeys({
+          workspaceId,
+          objectMetadata,
+          flatFieldMetadataMaps,
           objectIds,
-          buildWorkspaceTableShape({
-            workspaceId,
-            flatObjectMetadata: objectMetadata,
-            flatFieldMetadataMaps,
-          }),
-        );
+        });
+
+    if (!isDefined(foreignKeys)) {
+      // Its links could not be read: an object pointing at ours is withheld, any other one goes out as usual
+      return pointsAtWschatObjects({
+        objectMetadata,
+        flatFieldMetadataMaps,
+        objectIds,
+      })
+        ? []
+        : events;
+    }
 
     if (!isOwnObject && foreignKeys.length === 0) {
       return events;
@@ -172,6 +212,50 @@ export class WschatRecordEventVisibilityService {
       );
 
       return [];
+    }
+  }
+
+  // Once per object version, shared by every stream of every batch; undefined when its table shape cannot be built
+  private findForeignKeys({
+    workspaceId,
+    objectMetadata,
+    flatFieldMetadataMaps,
+    objectIds,
+  }: {
+    workspaceId: string;
+    objectMetadata: FlatObjectMetadata;
+    flatFieldMetadataMaps: FlatEntityMaps<FlatFieldMetadata>;
+    objectIds: WschatVisibilityObjectIds;
+  }): WschatVisibilityForeignKey[] | undefined {
+    const cache =
+      this.foreignKeysByObject.get(flatFieldMetadataMaps) ??
+      new WeakMap<FlatObjectMetadata, WschatVisibilityForeignKey[]>();
+    const cached = cache.get(objectMetadata);
+
+    if (isDefined(cached)) {
+      return cached;
+    }
+
+    try {
+      const foreignKeys = findWschatVisibilityForeignKeys(
+        objectIds,
+        buildWorkspaceTableShape({
+          workspaceId,
+          flatObjectMetadata: objectMetadata,
+          flatFieldMetadataMaps,
+        }),
+      );
+
+      cache.set(objectMetadata, foreignKeys);
+      this.foreignKeysByObject.set(flatFieldMetadataMaps, cache);
+
+      return foreignKeys;
+    } catch (error) {
+      this.logger.warn(
+        `Workspace ${workspaceId}: links of ${objectMetadata.nameSingular} unreadable for realtime visibility (${error instanceof Error ? error.name : typeof error})`,
+      );
+
+      return undefined;
     }
   }
 

@@ -482,7 +482,7 @@ export class CommonMergeManyQueryRunnerService extends CommonRecordQueryRunnerSe
         transactionScope,
         objectNameSingular: alias,
         joinColumnName,
-        recordIds: [...idsToDelete, priorityRecordId],
+        recordIds: idsToDelete,
       })) ?? transactionScope.getRepository(alias);
 
     const duplicateKeyColumnGroups =
