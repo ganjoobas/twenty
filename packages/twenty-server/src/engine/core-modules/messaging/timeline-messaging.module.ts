@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { FileUrlModule } from 'src/engine/core-modules/file/file-url/file-url.module';
+import { MyTimelineThreadsResolver } from 'src/engine/core-modules/messaging/my-timeline-threads.resolver';
 import { GetMessagesService } from 'src/engine/core-modules/messaging/services/get-messages.service';
+import { MyTimelineThreadsService } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
 import { TimelineMessagingService } from 'src/engine/core-modules/messaging/services/timeline-messaging.service';
 import { TimelineMessagingResolver } from 'src/engine/core-modules/messaging/timeline-messaging.resolver';
 import { RelatedPersonIdsModule } from 'src/engine/core-modules/related-person-ids/related-person-ids.module';
@@ -28,6 +30,8 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
     TimelineMessagingResolver,
     TimelineMessagingService,
     GetMessagesService,
+    MyTimelineThreadsResolver,
+    MyTimelineThreadsService,
   ],
 })
 export class TimelineMessagingModule {}

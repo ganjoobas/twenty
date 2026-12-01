@@ -883,6 +883,58 @@ off ones go to `starterLayoutChanged` (`workflow.quickLead`,
 `workflow.createCompanyFromPerson`). Past runs are kept. A company can switch
 them on again or build its own as usual.
 
+**Mail menu item** (version 9, `services/wschat-bridge-mail-navigation.service.ts`):
+«Почта» / "Mail" (in `locale`), a workspace-level LINK item to the front page
+`/mail` (see "Mail" below), icon `IconMail`, owned by the workspace custom
+application, fixed universal identifier. Placed right after Companies/People
+(whichever comes last; halfway to the next item), else first in the standard
+workspace section. LINK and not NATIVE_PAGE: a native page needs a new
+`NativePageKey`, which a database check and upstream's validation pin to
+`workflows`/`agents`; an internal LINK is a router link readable by every
+member. Once per workspace (the layout version), so a deleted item is not
+brought back; a workspace that already links `/mail` gets nothing
+(`starterLayoutSkipped: navigation.mail`). Created: `starterLayoutCreated:
+navigation.mail`.
+
+## Mail
+
+The front page `/mail` (`twenty-front` `modules/wschat`, WSCHAT.md) lists the
+viewer's own mail: incoming and sent, people outside the CRM included. Server:
+`core-modules/messaging/my-timeline-threads.resolver.ts`, core GraphQL query
+
+```graphql
+getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL, search: String): MyTimelineThreadsWithTotal!
+# box: ALL | INBOX (an own incoming message) | SENT (an own outgoing message)
+# MyTimelineThread: id, subject, lastMessageBody (≤280 chars), lastMessageReceivedAt,
+#   lastMessageDirection (INCOMING | OUTGOING), lastMessageIsDraft, numberOfMessagesInThread,
+#   counterpart (TimelineThreadParticipant: sender of an incoming last message,
+#   first recipient of an outgoing one, never one of the viewer's addresses), counterpartCount, channel
+```
+
+- Own mail only, whatever the visibility settings: the channels are the
+  EMAIL/EMAIL_GROUP message channels of the caller's own connected accounts in
+  this workspace (`connectedAccount.userWorkspaceId`), and every SQL condition
+  (box, order, search, summary) is bound to them. A colleague's channel never
+  enters the query, even shared with everyone. Signed-in people only: API
+  keys, apps, assistants and impersonation are refused.
+- A thread is listed when one of its messages is in an own channel; subject,
+  preview, count and counterpart come from own messages only, so a message
+  that is only in a colleague's mailbox is not summarised. Opening a thread
+  uses upstream's side panel (an owner's thread is always SHARE_EVERYTHING).
+- Newest own message first, page size at most 50; `search`: every word must
+  match the subject, an address or a name of an own message of the thread.
+  The page itself does not offer search yet.
+- Not done: read/unread, folders, archiving, labels, live updates (the list
+  loads when the page or tab opens).
+
+`MESSAGING_IMAP_IMPORT_SINCE_DAYS` (server setting, number, default 0): the
+first sync of an IMAP folder lists only messages of the last N days (IMAP
+`SEARCH SINCE`, by the server's internal date); later syncs are unchanged.
+"First" means nothing imported from that folder yet (no cursor or
+`highestUid` 0), which also covers a full resync after a UIDVALIDITY change.
+0 or unset imports the whole history, as upstream
+(`imap-sync.service.ts`, `utils/get-imap-first-sync-since-date.util.ts`).
+
 ## Sample action workflows
 
 Starter layout version 4 (`services/wschat-bridge-sample-action-workflows.service.ts`,

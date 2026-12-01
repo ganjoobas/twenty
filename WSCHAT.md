@@ -165,6 +165,25 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
 - Icon `IconWschat` (WSChat's favicon, own colours on both themes) for our
   fields: `twenty-ui` `IconsProvider.tsx` takes `extraIcons` added to the
   registry, `App.tsx` passes `modules/wschat/constants/WschatIcons.ts`.
+- «Почта» (bridge README, "Mail"): a page `/mail` with the viewer's own mail,
+  incoming and sent, opened from a workspace menu item the bridge adds
+  (starter layout version 9). New code: `core-modules/messaging/my-timeline-threads.*`,
+  `services/my-timeline-threads.service.ts`, `utils/build-my-timeline-threads.util.ts`,
+  `dtos/my-timeline-thread*.ts` (query `getMyTimelineThreads`) and front
+  `modules/wschat` (`WschatMail*` components, hooks, a hand-written GraphQL
+  document, as the generated schema does not know the query). Upstream edits:
+  - `twenty-shared/src/types/AppPath.ts`: `Mail = '/mail'`;
+  - `twenty-front/.../app/routing/utils/createWorkspaceRouteObjects.tsx`: the lazy route;
+    `app/hooks/__tests__/usePageChangeEffectNavigateLocation.test.ts`: the cases
+    for `/mail` its exhaustiveness check requires (same as `/agents`);
+  - `twenty-server/.../messaging/timeline-messaging.module.ts`: registers the resolver and service;
+  - `twenty-config/config-variables.ts` and
+    `message-import-manager/drivers/imap/services/imap-sync.service.ts`:
+    `MESSAGING_IMAP_IMPORT_SINCE_DAYS`, the first IMAP import limited to the
+    last N days (0: whole history); spec `services/__tests__/imap-sync.service.spec.ts`;
+  - front `locales/ru-RU.po`, `locales/en.po` and the compiled
+    `locales/generated/ru-RU.ts`, `generated/en.ts`: only the page's new strings
+    added (guarded by `wschatRussianCatalogFixes.test.ts`).
 - `.github/workflows/wschat-check.yml`: typecheck, unit tests and lint for the
   bridge module and the front changes on every push to a `wschat/**` branch
   (the image build itself does not typecheck).

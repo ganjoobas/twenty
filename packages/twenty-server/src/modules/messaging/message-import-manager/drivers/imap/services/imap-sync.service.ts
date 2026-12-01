@@ -2,12 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { type ImapFlow } from 'imapflow';
 
+import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import {
   MessageImportDriverException,
   MessageImportDriverExceptionCode,
 } from 'src/modules/messaging/message-import-manager/drivers/exceptions/message-import-driver.exception';
 import { type MailboxState } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/extract-mailbox-state.util';
 import { type ImapSyncCursor } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/parse-sync-cursor.util';
+import { getImapFirstSyncSinceDate } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/get-imap-first-sync-since-date.util';
 
 type SyncResult = {
   messageUids: number[];
@@ -16,6 +18,8 @@ type SyncResult = {
 @Injectable()
 export class ImapSyncService {
   private readonly logger = new Logger(ImapSyncService.name);
+
+  constructor(private readonly twentyConfigService: TwentyConfigService) {}
 
   async syncFolder(
     client: ImapFlow,
@@ -67,7 +71,16 @@ export class ImapSyncService {
     }
 
     const uidRange = `${lastSyncedUid + 1}:${maxUid}`;
-    const uids = await client.search({ uid: uidRange }, { uid: true });
+    const since =
+      lastSyncedUid === 0
+        ? getImapFirstSyncSinceDate(
+            this.twentyConfigService.get('MESSAGING_IMAP_IMPORT_SINCE_DAYS'),
+          )
+        : undefined;
+    const uids = await client.search(
+      { uid: uidRange, ...(since ? { since } : {}) },
+      { uid: true },
+    );
 
     if (!Array.isArray(uids)) {
       return [];

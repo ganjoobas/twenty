@@ -9,6 +9,7 @@ import {
   WSCHAT_BRIDGE_FIELD_ICONS_LAYOUT_VERSION,
   WSCHAT_BRIDGE_HIDDEN_FACTS_LAYOUT_VERSION,
   WSCHAT_BRIDGE_INDEX_VIEWS,
+  WSCHAT_BRIDGE_MAIL_NAVIGATION_LAYOUT_VERSION,
   WSCHAT_BRIDGE_SAMPLE_ACTIONS_LAYOUT_VERSION,
   WSCHAT_BRIDGE_SAMPLE_WORKFLOWS_LAYOUT_VERSION,
   WSCHAT_BRIDGE_STANDARD_OPTION_LABELS,
@@ -20,6 +21,7 @@ import {
 } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-starter-layout.constant';
 import { WschatBridgeFieldIconsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-field-icons.service';
 import { WschatBridgeHiddenFactsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-hidden-facts.service';
+import { WschatBridgeMailNavigationService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-mail-navigation.service';
 import { WschatBridgeIndexViewRevertService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-index-view-revert.service';
 import { WschatBridgeSampleActionWorkflowsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-sample-action-workflows.service';
 import { type WschatBridgeActionsTarget } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-actions-target.constant';
@@ -78,6 +80,7 @@ export class WschatBridgeStarterLayoutService {
     private readonly indexViewRevertService: WschatBridgeIndexViewRevertService,
     private readonly fieldIconsService: WschatBridgeFieldIconsService,
     private readonly hiddenFactsService: WschatBridgeHiddenFactsService,
+    private readonly mailNavigationService: WschatBridgeMailNavigationService,
   ) {}
 
   async apply({
@@ -327,6 +330,22 @@ export class WschatBridgeStarterLayoutService {
         result.starterLayoutFailed.push(
           `visibility facts: ${describeError(error)}`,
         );
+
+        return false;
+      }
+    }
+
+    if (version === WSCHAT_BRIDGE_MAIL_NAVIGATION_LAYOUT_VERSION) {
+      try {
+        const mail = await this.mailNavigationService.apply({
+          workspaceId,
+          locale,
+        });
+
+        result.starterLayoutCreated.push(...mail.created);
+        result.starterLayoutSkipped.push(...mail.skipped);
+      } catch (error) {
+        result.starterLayoutFailed.push(`mail menu: ${describeError(error)}`);
 
         return false;
       }

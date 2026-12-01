@@ -100,6 +100,13 @@ describe('WschatBridgeStarterLayoutService', () => {
     apply: jest.fn(async () => ({ changed: [] as string[] })),
   };
 
+  const mailNavigationService = {
+    apply: jest.fn(async () => ({
+      created: [] as string[],
+      skipped: [] as string[],
+    })),
+  };
+
   const service = new WschatBridgeStarterLayoutService(
     keyValuePairService as never,
     workspaceCacheService as never,
@@ -111,6 +118,7 @@ describe('WschatBridgeStarterLayoutService', () => {
     indexViewRevertService as never,
     fieldIconsService as never,
     hiddenFactsService as never,
+    mailNavigationService as never,
   );
 
   beforeEach(() => {
@@ -344,7 +352,50 @@ describe('WschatBridgeStarterLayoutService', () => {
     });
 
     expect(retried.starterLayoutChanged).toEqual(['visibilityFacts']);
+    expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
+  });
+
+  it('should add the mail menu item only at version 9, once, and keep 8 if that fails', async () => {
+    storedVersion = 8;
+    mailNavigationService.apply.mockRejectedValueOnce(new Error('locked'));
+
+    const failed = await service.apply({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+      actions: ACTIONS,
+    });
+
+    expect(hiddenFactsService.apply).not.toHaveBeenCalled();
+    expect(failed.starterLayoutFailed).toEqual(['mail menu: locked']);
     expect(storedVersion).toBe(8);
+
+    mailNavigationService.apply.mockResolvedValueOnce({
+      created: ['navigation.mail'],
+      skipped: [],
+    });
+
+    const retried = await service.apply({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+      actions: ACTIONS,
+    });
+
+    expect(mailNavigationService.apply).toHaveBeenLastCalledWith({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+    });
+    expect(retried.starterLayoutCreated).toEqual(['navigation.mail']);
+    expect(storedVersion).toBe(9);
+
+    // A company that deleted the item does not get it back
+    mailNavigationService.apply.mockClear();
+    await service.apply({
+      workspaceId: WORKSPACE_ID,
+      locale: 'ru',
+      actions: ACTIONS,
+    });
+
+    expect(mailNavigationService.apply).not.toHaveBeenCalled();
   });
 
   it('should create the action samples once, and wait for a call bringing actions', async () => {

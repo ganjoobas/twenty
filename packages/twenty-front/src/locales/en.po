@@ -3355,6 +3355,12 @@ msgstr "Alignment"
 msgid "All"
 msgstr "All"
 
+#. js-lingui-id: Ygz1N5
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "All"
+msgstr "All"
+
 #. js-lingui-id: pdOYzu
 #: src/modules/workflow/workflow-variables/utils/generate/generateFindRecordsOutputSchema.ts
 msgid "All {objectLabelPlural}"
@@ -6565,6 +6571,11 @@ msgstr "Choose what happens when you click a phone number"
 msgid "Choose what happens when you click an email"
 msgstr "Choose what happens when you click an email"
 
+#. js-lingui-id: 90lGJF
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Choose what to import, and mail will start coming in."
+msgstr "Choose what to import, and mail will start coming in."
+
 #. js-lingui-id: XDg9PA
 #: src/modules/settings/privacy/components/SettingsPrivacySharingWithTwenty.tsx
 msgid "Choose what Twenty can access to support you and improve the product."
@@ -7581,6 +7592,11 @@ msgstr "Connect {connectionProviderDisplayName}"
 msgid "Connect a calendar account"
 msgstr "Connect a calendar account"
 
+#. js-lingui-id: OZuir3
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Connect a mailbox"
+msgstr "Connect a mailbox"
+
 #. js-lingui-id: D8ATlr
 #: src/modules/settings/accounts/components/SettingsNewAccountSection.tsx
 msgid "Connect a new account to your workspace"
@@ -7615,6 +7631,11 @@ msgstr "Connect email, WhatsApp or LinkedIn to see your conversations with {reco
 #: src/modules/activities/calendar/components/CalendarEventComposerFields.tsx
 msgid "Connect Google, Microsoft or CalDAV and enable calendar sync before creating an event."
 msgstr "Connect Google, Microsoft or CalDAV and enable calendar sync before creating an event."
+
+#. js-lingui-id: Et3aXk
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Connect mailbox"
+msgstr "Connect mailbox"
 
 #. js-lingui-id: +RyxXW
 #: src/modules/settings/mcp-servers/components/SettingsMcpServersSection.tsx
@@ -14237,6 +14258,16 @@ msgstr "Finish editing the layout to open Settings"
 msgid "Finish flow with errors"
 msgstr "Finish flow with errors"
 
+#. js-lingui-id: eo8f7/
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Finish setting up your mailbox"
+msgstr "Finish setting up your mailbox"
+
+#. js-lingui-id: LHH461
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Finish setup"
+msgstr "Finish setup"
+
 #. js-lingui-id: 8BwQeU
 #: src/pages/settings/accounts/SettingsAccountsConfigurationStepCalendar.tsx
 msgid "Finish Setup"
@@ -16152,6 +16183,12 @@ msgstr "Inactive Skill Options"
 
 #. js-lingui-id: Gp4Yi6
 #: src/modules/navigation/hooks/useNavigationDrawerTabs.ts
+msgid "Inbox"
+msgstr "Inbox"
+
+#. js-lingui-id: /yBuG7
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
 msgid "Inbox"
 msgstr "Inbox"
 
@@ -18423,10 +18460,21 @@ msgstr "Lowest first"
 msgid "M"
 msgstr "M"
 
+#. js-lingui-id: uISqjx
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Mail"
+msgstr "Mail"
+
 #. js-lingui-id: MsaCqr
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
 msgid "Mail Account"
 msgstr "Mail Account"
+
+#. js-lingui-id: ixtftt
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Mail is loading…"
+msgstr "Mail is loading…"
 
 #. js-lingui-id: 6Dd2PM
 #: src/modules/settings/admin-panel/health-status/maintenance-mode/components/SettingsAdminMaintenanceMode.tsx
@@ -19075,6 +19123,11 @@ msgstr "Message-ID header"
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx
 msgid "Messages"
 msgstr "Messages"
+
+#. js-lingui-id: yG9VXZ
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Messages will show up here as soon as they are imported."
+msgstr "Messages will show up here as soon as they are imported."
 
 #. js-lingui-id: MlyoA4
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -20822,6 +20875,11 @@ msgstr "No list"
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowRunStepLogsDetail.tsx
 msgid "No logs were recorded for this step."
 msgstr "No logs were recorded for this step."
+
+#. js-lingui-id: pjEp5b
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "No mail yet"
+msgstr "No mail yet"
 
 #. js-lingui-id: WqPs8R
 #: src/modules/activities/timeline-activities/components/EventList.tsx
@@ -27451,6 +27509,12 @@ msgstr "Sending..."
 msgid "Sent"
 msgstr "Sent"
 
+#. js-lingui-id: Rh5M+t
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Sent"
+msgstr "Sent"
+
 #. js-lingui-id: hdVMzO
 #: src/modules/settings/accounts/components/SettingsAccountsMessageAutoCreationCard.tsx
 msgid "Sent and Received"
@@ -30926,6 +30990,11 @@ msgstr "to"
 msgid "To"
 msgstr "To"
 
+#. js-lingui-id: 3LAYqi
+#: src/modules/wschat/components/WschatMailComposeButton.tsx
+msgid "To write, connect a mailbox that can send (SMTP)"
+msgstr "To write, connect a mailbox that can send (SMTP)"
+
 #. js-lingui-id: ecUA8p
 #: src/modules/inbox/utils/groupInboxThreadsByDate.ts
 #: src/modules/localization/utils/formatDateISOStringToRelativeDate.ts
@@ -33566,6 +33635,11 @@ msgstr "We couldn't load the messages"
 msgid "We couldn't load the plans"
 msgstr "We couldn't load the plans"
 
+#. js-lingui-id: DkvyP6
+#: src/modules/wschat/components/WschatMailList.tsx
+msgid "We couldn't load your mail"
+msgstr "We couldn't load your mail"
+
 #. js-lingui-id: 6eMAkI
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
 msgid "We encountered an issue verifying"
@@ -34425,6 +34499,12 @@ msgstr "would_recommend"
 msgid "Wrap on record pages"
 msgstr "Wrap on record pages"
 
+#. js-lingui-id: oHOV9P
+#: src/modules/wschat/components/WschatMailComposeButton.tsx
+msgctxt "wschat.mail"
+msgid "Write"
+msgstr "Write"
+
 #. js-lingui-id: w2NPe3
 #: src/modules/validation-rules/utils/getValidationRuleErrorMessage.ts
 msgid "Write {path} without spaces around the dot"
@@ -34806,6 +34886,11 @@ msgstr "Your handler receives this object. The body is empty because GET request
 #: src/modules/inbox/components/AiChatThreadStatusField.tsx
 msgid "Your inbox"
 msgstr "Your inbox"
+
+#. js-lingui-id: 4w4t8q
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Your incoming and sent mail will show up here."
+msgstr "Your incoming and sent mail will show up here."
 
 #. js-lingui-id: RVi4Cv
 #: src/modules/settings/app-preferences/components/SettingsAppPreferencesAppsSection.tsx

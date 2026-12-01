@@ -29,6 +29,8 @@ export enum AppPath {
   WorkflowCoreShowPage = '/workflow/:coreWorkflowId',
   AgentIndexPage = '/agents',
   AgentShowPage = '/agent/:agentId',
+  // WSChat fork: the viewer's own mailboxes
+  Mail = '/mail',
 
   Settings = `settings`,
   SettingsCatchAll = `/${Settings}/*`,

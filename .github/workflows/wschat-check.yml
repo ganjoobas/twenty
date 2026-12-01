@@ -54,6 +54,20 @@ env:
     src/modules/app/components/SettingsRoutes.tsx
     src/modules/settings/hooks/useSettingsNavigationItems.tsx
     src/modules/navigation/components/MultiWorkspaceDropdown/internal/MultiWorkspaceDropdownDefaultComponents.tsx
+    src/modules/wschat/components/WschatMailPage.tsx
+    src/modules/wschat/components/WschatMailList.tsx
+    src/modules/wschat/components/WschatMailEmptyState.tsx
+    src/modules/wschat/components/WschatMailComposeButton.tsx
+    src/modules/wschat/components/__tests__/WschatMailEmptyState.test.tsx
+    src/modules/wschat/graphql/getMyTimelineThreads.ts
+    src/modules/wschat/types/WschatMyTimelineThread.ts
+    src/modules/wschat/hooks/useWschatMyTimelineThreads.ts
+    src/modules/wschat/hooks/useWschatMailboxStatus.ts
+    src/modules/wschat/utils/getWschatMailboxStatus.ts
+    src/modules/wschat/utils/toWschatTimelineThread.ts
+    src/modules/wschat/utils/__tests__/getWschatMailboxStatus.test.ts
+    src/modules/wschat/utils/__tests__/toWschatTimelineThread.test.ts
+    src/modules/app/routing/utils/createWorkspaceRouteObjects.tsx
 
 jobs:
   check:
@@ -86,13 +100,15 @@ jobs:
             src/engine/api/common \
             src/modules/workflow/workflow-executor/workflow-actions/http-request \
             src/engine/core-modules/tool/tools/http-tool \
+            src/engine/core-modules/messaging \
+            src/modules/messaging/message-import-manager/drivers/imap \
             --config=jest.config.mjs --ci
 
       - name: Lint (wschat-bridge)
         working-directory: packages/twenty-server
         run: |
-          npx oxlint --type-aware -c .oxlintrc.json "$BRIDGE_DIR"
-          npx oxfmt --check "$BRIDGE_DIR"
+          npx oxlint --type-aware -c .oxlintrc.json "$BRIDGE_DIR" src/engine/core-modules/messaging
+          npx oxfmt --check "$BRIDGE_DIR" src/engine/core-modules/messaging
 
       # Same ^build dependencies as upstream's twenty-front typecheck target (ci-front.yaml)
       - name: Build front dependencies
@@ -119,6 +135,9 @@ jobs:
             src/pages/settings/profile/appearance/components/__tests__/SalesfarceSettingsAppearance.test.tsx \
             src/modules/salesfarce/utils/__tests__/salesfarceConsumeRequest.test.ts \
             src/modules/settings/hooks/__tests__/useSettingsNavigationItems.test.tsx \
+            src/modules/wschat/components/__tests__/WschatMailEmptyState.test.tsx \
+            src/modules/wschat/utils/__tests__/getWschatMailboxStatus.test.ts \
+            src/modules/wschat/utils/__tests__/toWschatTimelineThread.test.ts \
             --config=jest.config.mjs --ci
 
       - name: Lint (front, fork files)

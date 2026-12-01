@@ -78,6 +78,12 @@ const MobileHomePage = lazy(() =>
   })),
 );
 
+const WschatMailPage = lazy(() =>
+  import('@/wschat/components/WschatMailPage').then((module) => ({
+    default: module.WschatMailPage,
+  })),
+);
+
 const NotFound = lazy(() =>
   import('~/pages/not-found/NotFound').then((module) => ({
     default: module.NotFound,
@@ -204,6 +210,14 @@ export const createWorkspaceRouteObjects = ({
       element: (
         <LazyRoute>
           <InboxPage />
+        </LazyRoute>
+      ),
+    },
+    {
+      path: AppPath.Mail,
+      element: (
+        <LazyRoute>
+          <WschatMailPage />
         </LazyRoute>
       ),
     },

@@ -79,6 +79,7 @@ import { WschatBridgeMemberListService } from 'src/engine/core-modules/wschat-br
 import { WschatBridgeMemberAccessService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-member-access.service';
 import { WschatBridgeVisibilityIndexesService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-visibility-indexes.service';
 import { WschatBridgeHiddenFactsService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-hidden-facts.service';
+import { WschatBridgeMailNavigationService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-mail-navigation.service';
 import { WschatBridgeWorkspaceDeletionService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-deletion.service';
 import { WschatBridgeWorkspaceUsageService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-usage.service';
 import { WschatBridgeWorkspaceUpdateService } from 'src/engine/core-modules/wschat-bridge/services/wschat-bridge-workspace-update.service';
@@ -177,6 +178,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     WschatBridgeMemberAccessService,
     WschatBridgeVisibilityIndexesService,
     WschatBridgeHiddenFactsService,
+    WschatBridgeMailNavigationService,
     // Found by DefinedToolRegistryService through discovery (README, "AI chat: WSChat steps")
     AddWschatStepTool,
     { provide: APP_GUARD, useClass: WschatBridgeAuthorizeAppGuard },

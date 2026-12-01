@@ -3360,6 +3360,12 @@ msgstr "Выравнивание"
 msgid "All"
 msgstr "Все"
 
+#. js-lingui-id: Ygz1N5
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "All"
+msgstr "Все"
+
 #. js-lingui-id: pdOYzu
 #: src/modules/workflow/workflow-variables/utils/generate/generateFindRecordsOutputSchema.ts
 msgid "All {objectLabelPlural}"
@@ -6570,6 +6576,11 @@ msgstr "Выберите, что будет происходить при наж
 msgid "Choose what happens when you click an email"
 msgstr "Выберите, что будет происходить при нажатии на адрес электронной почты"
 
+#. js-lingui-id: 90lGJF
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Choose what to import, and mail will start coming in."
+msgstr "Выберите, что загружать, и почта начнёт приходить."
+
 #. js-lingui-id: XDg9PA
 #: src/modules/settings/privacy/components/SettingsPrivacySharingWithTwenty.tsx
 msgid "Choose what Twenty can access to support you and improve the product."
@@ -7586,6 +7597,11 @@ msgstr "Подключить {connectionProviderDisplayName}"
 msgid "Connect a calendar account"
 msgstr "Подключите учетную запись календаря"
 
+#. js-lingui-id: OZuir3
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Connect a mailbox"
+msgstr "Подключите почтовый ящик"
+
 #. js-lingui-id: D8ATlr
 #: src/modules/settings/accounts/components/SettingsNewAccountSection.tsx
 msgid "Connect a new account to your workspace"
@@ -7620,6 +7636,11 @@ msgstr "Подключите электронную почту, WhatsApp или 
 #: src/modules/activities/calendar/components/CalendarEventComposerFields.tsx
 msgid "Connect Google, Microsoft or CalDAV and enable calendar sync before creating an event."
 msgstr "Подключите Google, Microsoft или CalDAV и включите синхронизацию календаря перед созданием события."
+
+#. js-lingui-id: Et3aXk
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Connect mailbox"
+msgstr "Подключить ящик"
 
 #. js-lingui-id: +RyxXW
 #: src/modules/settings/mcp-servers/components/SettingsMcpServersSection.tsx
@@ -14242,6 +14263,16 @@ msgstr "Завершите редактирование макета, чтобы
 msgid "Finish flow with errors"
 msgstr "Завершить процесс с ошибками"
 
+#. js-lingui-id: eo8f7/
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Finish setting up your mailbox"
+msgstr "Завершите настройку ящика"
+
+#. js-lingui-id: LHH461
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Finish setup"
+msgstr "Завершить настройку"
+
 #. js-lingui-id: 8BwQeU
 #: src/pages/settings/accounts/SettingsAccountsConfigurationStepCalendar.tsx
 msgid "Finish Setup"
@@ -16159,6 +16190,12 @@ msgstr "Параметры неактивного навыка"
 #: src/modules/navigation/hooks/useNavigationDrawerTabs.ts
 msgid "Inbox"
 msgstr "Почтовый ящик"
+
+#. js-lingui-id: /yBuG7
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Inbox"
+msgstr "Входящие"
 
 #. js-lingui-id: j8Bj7e
 #: src/modules/settings/workspace/components/SettingsWorkspaceEmailSyncSection.tsx
@@ -18428,10 +18465,21 @@ msgstr "Сначала наименьшие"
 msgid "M"
 msgstr "МЛН"
 
+#. js-lingui-id: uISqjx
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Mail"
+msgstr "Почта"
+
 #. js-lingui-id: MsaCqr
 #: src/modules/settings/accounts/components/SettingsAccountsConnectionForm.tsx
 msgid "Mail Account"
 msgstr "Почтовый аккаунт"
+
+#. js-lingui-id: ixtftt
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Mail is loading…"
+msgstr "Почта загружается…"
 
 #. js-lingui-id: 6Dd2PM
 #: src/modules/settings/admin-panel/health-status/maintenance-mode/components/SettingsAdminMaintenanceMode.tsx
@@ -19080,6 +19128,11 @@ msgstr "Заголовок Message-ID"
 #: src/pages/settings/admin-panel/SettingsAdminWorkspaceDetail.tsx
 msgid "Messages"
 msgstr "Сообщения"
+
+#. js-lingui-id: yG9VXZ
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Messages will show up here as soon as they are imported."
+msgstr "Письма появятся здесь, как только загрузятся."
 
 #. js-lingui-id: MlyoA4
 #: src/modules/metadata-error-handler/hooks/useMetadataErrorHandler.ts
@@ -20827,6 +20880,11 @@ msgstr "Нет списка"
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowRunStepLogsDetail.tsx
 msgid "No logs were recorded for this step."
 msgstr "Для этого шага не было записано ни одной записи журнала."
+
+#. js-lingui-id: pjEp5b
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "No mail yet"
+msgstr "Писем пока нет"
 
 #. js-lingui-id: WqPs8R
 #: src/modules/activities/timeline-activities/components/EventList.tsx
@@ -27456,6 +27514,12 @@ msgstr "Отправляется..."
 msgid "Sent"
 msgstr "Отправлено"
 
+#. js-lingui-id: Rh5M+t
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Sent"
+msgstr "Отправленные"
+
 #. js-lingui-id: hdVMzO
 #: src/modules/settings/accounts/components/SettingsAccountsMessageAutoCreationCard.tsx
 msgid "Sent and Received"
@@ -30929,6 +30993,11 @@ msgstr "кому"
 msgid "To"
 msgstr "Кому"
 
+#. js-lingui-id: 3LAYqi
+#: src/modules/wschat/components/WschatMailComposeButton.tsx
+msgid "To write, connect a mailbox that can send (SMTP)"
+msgstr "Чтобы писать, подключите ящик с отправкой (SMTP)"
+
 #. js-lingui-id: ecUA8p
 #: src/modules/inbox/utils/groupInboxThreadsByDate.ts
 #: src/modules/localization/utils/formatDateISOStringToRelativeDate.ts
@@ -33569,6 +33638,11 @@ msgstr "Не удалось загрузить сообщения"
 msgid "We couldn't load the plans"
 msgstr "Не удалось загрузить тарифные планы"
 
+#. js-lingui-id: DkvyP6
+#: src/modules/wschat/components/WschatMailList.tsx
+msgid "We couldn't load your mail"
+msgstr "Не удалось загрузить почту"
+
 #. js-lingui-id: 6eMAkI
 #: src/modules/auth/sign-in-up/components/EmailVerificationSent.tsx
 msgid "We encountered an issue verifying"
@@ -34428,6 +34502,12 @@ msgstr "would_recommend"
 msgid "Wrap on record pages"
 msgstr "Переносить на страницах записей"
 
+#. js-lingui-id: oHOV9P
+#: src/modules/wschat/components/WschatMailComposeButton.tsx
+msgctxt "wschat.mail"
+msgid "Write"
+msgstr "Написать"
+
 #. js-lingui-id: w2NPe3
 #: src/modules/validation-rules/utils/getValidationRuleErrorMessage.ts
 msgid "Write {path} without spaces around the dot"
@@ -34809,6 +34889,11 @@ msgstr "Ваш обработчик получает этот объект. body
 #: src/modules/inbox/components/AiChatThreadStatusField.tsx
 msgid "Your inbox"
 msgstr "Ваш входящий ящик"
+
+#. js-lingui-id: 4w4t8q
+#: src/modules/wschat/components/WschatMailEmptyState.tsx
+msgid "Your incoming and sent mail will show up here."
+msgstr "Здесь появятся входящие и отправленные письма."
 
 #. js-lingui-id: RVi4Cv
 #: src/modules/settings/app-preferences/components/SettingsAppPreferencesAppsSection.tsx

@@ -11,13 +11,14 @@ import {
   WSCHAT_BRIDGE_ICON,
   type WschatBridgeLocalizedText,
 } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-data-model.constant';
+import { STANDARD_NAVIGATION_MENU_ITEMS } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-navigation-menu-item.constant';
 
 // Workspace-level core.keyValuePair row (CONFIG_VARIABLE): the highest layout version already applied
 export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION_KEY =
   'WSCHAT_STARTER_LAYOUT_VERSION';
 
 // Raise it with new views tagged with the new number; a workspace only gets views newer than what it has
-export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 8;
+export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 9;
 
 // Version that switches off upstream's sample workflows (WschatBridgeSampleWorkflowsService)
 export const WSCHAT_BRIDGE_SAMPLE_WORKFLOWS_LAYOUT_VERSION = 3;
@@ -30,6 +31,23 @@ export const WSCHAT_BRIDGE_FIELD_ICONS_LAYOUT_VERSION = 7;
 
 // Version that hides the visibility facts on the views upstream shows a new field on (WschatBridgeHiddenFactsService)
 export const WSCHAT_BRIDGE_HIDDEN_FACTS_LAYOUT_VERSION = 8;
+
+// Version that adds «Почта» to the workspace menu (WschatBridgeMailNavigationService)
+export const WSCHAT_BRIDGE_MAIL_NAVIGATION_LAYOUT_VERSION = 9;
+
+// The front page of the viewer's own mail (twenty-shared AppPath.Mail)
+export const WSCHAT_BRIDGE_MAIL_NAVIGATION_ITEM = {
+  reportName: 'navigation.mail',
+  universalIdentifier: 'be235136-ff5a-4db1-a0e2-b2bbbef083ec',
+  link: '/mail',
+  icon: 'IconMail',
+  name: { en: 'Mail', ru: 'Почта' } satisfies WschatBridgeLocalizedText,
+  // Placed right after the last of these standard items (Companies, People), else first in its section
+  anchorUniversalIdentifiers: [
+    STANDARD_NAVIGATION_MENU_ITEMS.allCompanies.universalIdentifier,
+    STANDARD_NAVIGATION_MENU_ITEMS.allPeople.universalIdentifier,
+  ],
+} as const;
 
 export type WschatBridgeFieldIconDefinition = {
   reportName: string;

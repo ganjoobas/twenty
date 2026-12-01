@@ -1,0 +1,425 @@
+import {
+  MessageChannelType,
+  MessageChannelVisibility,
+  MessageParticipantRole,
+} from 'twenty-shared/types';
+import { FindOperator } from 'typeorm';
+
+import { MyTimelineThreadsBox } from 'src/engine/core-modules/messaging/dtos/my-timeline-threads-box.enum';
+import { MyTimelineThreadsService } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
+
+const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
+const OTHER_WORKSPACE_ID = '22222222-2222-4222-8222-222222222222';
+const ME = 'user-workspace-me';
+const COLLEAGUE = 'user-workspace-colleague';
+
+const CONNECTED_ACCOUNTS = [
+  {
+    id: 'account-me',
+    workspaceId: WORKSPACE_ID,
+    userWorkspaceId: ME,
+    handle: 'Me@Company.com',
+    handleAliases: ['sales@company.com'],
+    provider: 'imap_smtp_caldav',
+    applicationId: null,
+  },
+  {
+    id: 'account-colleague',
+    workspaceId: WORKSPACE_ID,
+    userWorkspaceId: COLLEAGUE,
+    handle: 'colleague@company.com',
+    handleAliases: null,
+    provider: 'google',
+    applicationId: null,
+  },
+  // Same member id in another workspace: must never be taken for his mailbox here
+  {
+    id: 'account-elsewhere',
+    workspaceId: OTHER_WORKSPACE_ID,
+    userWorkspaceId: ME,
+    handle: 'me@elsewhere.com',
+    handleAliases: null,
+    provider: 'google',
+    applicationId: null,
+  },
+];
+
+const MESSAGE_CHANNELS = [
+  {
+    id: 'channel-me-email',
+    workspaceId: WORKSPACE_ID,
+    connectedAccountId: 'account-me',
+    type: MessageChannelType.EMAIL,
+    handle: 'me@company.com',
+    visibility: MessageChannelVisibility.METADATA,
+  },
+  {
+    id: 'channel-me-app',
+    workspaceId: WORKSPACE_ID,
+    connectedAccountId: 'account-me',
+    type: MessageChannelType.APP,
+    handle: 'me',
+    visibility: MessageChannelVisibility.SHARE_EVERYTHING,
+  },
+  {
+    id: 'channel-colleague',
+    workspaceId: WORKSPACE_ID,
+    connectedAccountId: 'account-colleague',
+    type: MessageChannelType.EMAIL,
+    handle: 'colleague@company.com',
+    visibility: MessageChannelVisibility.SHARE_EVERYTHING,
+  },
+  {
+    id: 'channel-elsewhere',
+    workspaceId: OTHER_WORKSPACE_ID,
+    connectedAccountId: 'account-elsewhere',
+    type: MessageChannelType.EMAIL,
+    handle: 'me@elsewhere.com',
+    visibility: MessageChannelVisibility.SHARE_EVERYTHING,
+  },
+];
+
+// Evaluates TypeORM `where` objects (equality and In) against fixture rows, like the database would
+const matches = (
+  row: Record<string, unknown>,
+  where: Record<string, unknown>,
+) =>
+  Object.entries(where).every(([key, expected]) =>
+    expected instanceof FindOperator
+      ? (expected.value as unknown[]).includes(row[key])
+      : row[key] === expected,
+  );
+
+const fakeCoreRepository = (rows: Record<string, unknown>[]) => ({
+  find: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
+    rows.filter((row) => matches(row, where)),
+  ),
+});
+
+type RecordedCall = { method: string; args: unknown[] };
+
+const recordingQueryBuilder = (
+  calls: RecordedCall[],
+  results: { count?: number; rows?: unknown[] },
+) => {
+  const builder: Record<string, unknown> = {};
+
+  for (const method of [
+    'select',
+    'addSelect',
+    'innerJoin',
+    'leftJoin',
+    'andWhere',
+    'groupBy',
+    'orderBy',
+    'offset',
+    'limit',
+  ]) {
+    builder[method] = (...args: unknown[]) => {
+      calls.push({ method, args });
+
+      return builder;
+    };
+  }
+  builder.getCount = async () => results.count ?? 0;
+  builder.getRawMany = async () => results.rows ?? [];
+
+  return builder;
+};
+
+const buildService = ({
+  threadCount = 0,
+  threadRows = [] as { id: string }[],
+  messageRows = [] as unknown[],
+  participantRows = [] as unknown[],
+} = {}) => {
+  const builders: Record<string, RecordedCall[][]> = {};
+  const resultsByRepository: Record<
+    string,
+    { count?: number; rows?: unknown[] }[]
+  > = {
+    // First builder counts, the second lists the page
+    messageThread: [{ count: threadCount }, { rows: threadRows }],
+    message: [{ rows: messageRows }],
+    messageParticipant: [{ rows: participantRows }],
+  };
+
+  const workspaceOrmManager = {
+    executeInWorkspaceContext: jest.fn(async (callback: () => unknown) =>
+      callback(),
+    ),
+    getRepositoryWithoutPermissionChecks: jest.fn((name: string) => ({
+      createQueryBuilder: () => {
+        const calls: RecordedCall[] = [];
+
+        builders[name] = [...(builders[name] ?? []), calls];
+
+        return recordingQueryBuilder(
+          calls,
+          resultsByRepository[name][builders[name].length - 1] ?? {},
+        );
+      },
+    })),
+  };
+
+  const service = new MyTimelineThreadsService(
+    workspaceOrmManager as never,
+    fakeCoreRepository(MESSAGE_CHANNELS) as never,
+    fakeCoreRepository(CONNECTED_ACCOUNTS) as never,
+  );
+
+  return { service, builders, workspaceOrmManager };
+};
+
+const boundParameters = (calls: RecordedCall[]) =>
+  calls.flatMap(({ args }) =>
+    args.filter(
+      (arg): arg is Record<string, unknown> =>
+        typeof arg === 'object' && arg !== null,
+    ),
+  );
+
+const boundChannelIds = (calls: RecordedCall[]) =>
+  boundParameters(calls).flatMap((parameters) =>
+    Object.entries(parameters)
+      .filter(([key]) => key.endsWith('ChannelIds'))
+      .flatMap(([, value]) => value as string[]),
+  );
+
+describe('MyTimelineThreadsService', () => {
+  it('should resolve only the caller own mail channels of this workspace', async () => {
+    const { service } = buildService();
+
+    const channels = await service.findOwnMailChannels({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+    });
+
+    expect(channels.messageChannelIds).toEqual(['channel-me-email']);
+    expect([...channels.ownHandles].sort()).toEqual([
+      'me@company.com',
+      'sales@company.com',
+    ]);
+    expect(channels.channelByMessageChannelId.get('channel-me-email')).toEqual({
+      type: MessageChannelType.EMAIL,
+      provider: 'imap_smtp_caldav',
+      applicationId: null,
+      conversationStyle: null,
+    });
+  });
+
+  it('should query threads through the caller channels only, never a colleague one shared with everyone', async () => {
+    const { service, builders } = buildService({
+      threadCount: 1,
+      threadRows: [{ id: 'thread-1' }],
+    });
+
+    await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    const allCalls = Object.values(builders).flat();
+
+    expect(allCalls.length).toBeGreaterThan(0);
+    for (const calls of [...builders.messageThread, ...builders.message]) {
+      const channelIds = boundChannelIds(calls);
+
+      expect(channelIds.length).toBeGreaterThan(0);
+      expect(new Set(channelIds)).toEqual(new Set(['channel-me-email']));
+    }
+  });
+
+  it('should return nothing and run no query for a member without a mailbox here', async () => {
+    const { service, workspaceOrmManager } = buildService();
+
+    const result = await service.getMyTimelineThreads({
+      userWorkspaceId: COLLEAGUE,
+      workspaceId: OTHER_WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    expect(result).toEqual({ totalNumberOfThreads: 0, timelineThreads: [] });
+    expect(
+      workspaceOrmManager.getRepositoryWithoutPermissionChecks,
+    ).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [MyTimelineThreadsBox.INBOX, 'INCOMING'],
+    [MyTimelineThreadsBox.SENT, 'OUTGOING'],
+  ])(
+    'should keep %s to threads with an own message of direction %s, counted and listed alike',
+    async (box, direction) => {
+      const { service, builders } = buildService();
+
+      await service.getMyTimelineThreads({
+        userWorkspaceId: ME,
+        workspaceId: WORKSPACE_ID,
+        page: 1,
+        pageSize: 20,
+        box,
+      });
+
+      const [countCalls, listCalls] = builders.messageThread;
+
+      for (const calls of [countCalls, listCalls]) {
+        expect(boundParameters(calls)).toContainEqual(
+          expect.objectContaining({
+            boxDirection: direction,
+            boxChannelIds: ['channel-me-email'],
+          }),
+        );
+      }
+    },
+  );
+
+  it('should not filter by direction in ALL', async () => {
+    const { service, builders } = buildService();
+
+    await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    const parameters = builders.messageThread.flatMap(boundParameters);
+
+    expect(parameters.some((parameter) => 'boxDirection' in parameter)).toBe(
+      false,
+    );
+  });
+
+  it('should page newest first with the requested size', async () => {
+    const { service, builders } = buildService({ threadCount: 75 });
+
+    const result = await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 3,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    const listCalls = builders.messageThread[1];
+
+    expect(listCalls).toContainEqual({
+      method: 'orderBy',
+      args: ['max_received_at', 'DESC'],
+    });
+    expect(listCalls).toContainEqual({ method: 'offset', args: [40] });
+    expect(listCalls).toContainEqual({ method: 'limit', args: [20] });
+    expect(result.totalNumberOfThreads).toBe(75);
+  });
+
+  it('should search every word, escaped, within own messages', async () => {
+    const { service, builders } = buildService();
+
+    await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+      search: '  invoice 50% ',
+    });
+
+    for (const calls of builders.messageThread) {
+      expect(boundParameters(calls)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ searchWord0: '%invoice%' }),
+          expect.objectContaining({
+            searchWord1: '%50\\%%',
+            searchChannelIds: ['channel-me-email'],
+          }),
+        ]),
+      );
+    }
+  });
+
+  it('should summarise the page from own messages with the other party', async () => {
+    const { service } = buildService({
+      threadCount: 1,
+      threadRows: [{ id: 'thread-1' }],
+      messageRows: [
+        {
+          id: 'message-2',
+          messageThreadId: 'thread-1',
+          messageChannelId: 'channel-me-email',
+          subject: 'Re: Offer',
+          text: 'Thanks,\n  see you',
+          receivedAt: new Date('2026-11-30T10:00:00Z'),
+          isDraft: false,
+          direction: 'OUTGOING',
+        },
+        {
+          id: 'message-1',
+          messageThreadId: 'thread-1',
+          messageChannelId: 'channel-me-email',
+          subject: 'Offer',
+          text: 'Hello',
+          receivedAt: new Date('2026-11-29T10:00:00Z'),
+          isDraft: false,
+          direction: 'INCOMING',
+        },
+      ],
+      participantRows: [
+        {
+          messageId: 'message-2',
+          role: MessageParticipantRole.FROM,
+          handle: 'me@company.com',
+          displayName: 'Me',
+          personId: null,
+          workspaceMemberId: 'member-me',
+          personFirstName: null,
+          personLastName: null,
+          memberFirstName: 'Roman',
+          memberLastName: null,
+        },
+        {
+          messageId: 'message-2',
+          role: MessageParticipantRole.TO,
+          handle: 'client@example.com',
+          displayName: 'client@example.com',
+          personId: null,
+          workspaceMemberId: null,
+          personFirstName: null,
+          personLastName: null,
+          memberFirstName: null,
+          memberLastName: null,
+        },
+      ],
+    });
+
+    const result = await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    expect(result.timelineThreads).toEqual([
+      expect.objectContaining({
+        id: 'thread-1',
+        subject: 'Offer',
+        lastMessageBody: 'Thanks, see you',
+        lastMessageDirection: 'OUTGOING',
+        numberOfMessagesInThread: 2,
+        counterpart: expect.objectContaining({
+          handle: 'client@example.com',
+          displayName: 'client@example.com',
+        }),
+        counterpartCount: 1,
+        channel: expect.objectContaining({ provider: 'imap_smtp_caldav' }),
+      }),
+    ]);
+  });
+});

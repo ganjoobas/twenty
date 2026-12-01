@@ -136,6 +136,39 @@ const TRANSLATIONS: Record<keyof typeof CATALOGS, Translation[]> = {
       'Run a workflow and return here to view its executions',
       'Запустите рабочий процесс и вернитесь сюда, чтобы увидеть его запуски',
     ],
+    // The fork's mail page (WSCHAT.md, «Почта»)
+    ['wschat.mail', 'Mail', 'Почта'],
+    ['wschat.mail', 'Inbox', 'Входящие'],
+    ['wschat.mail', 'Sent', 'Отправленные'],
+    ['wschat.mail', 'All', 'Все'],
+    ['wschat.mail', 'Write', 'Написать'],
+    [
+      null,
+      'To write, connect a mailbox that can send (SMTP)',
+      'Чтобы писать, подключите ящик с отправкой (SMTP)',
+    ],
+    [null, 'Connect a mailbox', 'Подключите почтовый ящик'],
+    [
+      null,
+      'Your incoming and sent mail will show up here.',
+      'Здесь появятся входящие и отправленные письма.',
+    ],
+    [null, 'Connect mailbox', 'Подключить ящик'],
+    [null, 'Finish setting up your mailbox', 'Завершите настройку ящика'],
+    [
+      null,
+      'Choose what to import, and mail will start coming in.',
+      'Выберите, что загружать, и почта начнёт приходить.',
+    ],
+    [null, 'Finish setup', 'Завершить настройку'],
+    [null, 'Mail is loading…', 'Почта загружается…'],
+    [
+      null,
+      'Messages will show up here as soon as they are imported.',
+      'Письма появятся здесь, как только загрузятся.',
+    ],
+    [null, 'No mail yet', 'Писем пока нет'],
+    [null, "We couldn't load your mail", 'Не удалось загрузить почту'],
   ],
   server: [
     [
