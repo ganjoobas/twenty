@@ -16,6 +16,8 @@ import { ImapSyncService } from 'src/modules/messaging/message-import-manager/dr
 import { createSyncCursor } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/create-sync-cursor.util';
 import { resolveMailboxState } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/extract-mailbox-state.util';
 import { getImapFolderPath } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/get-imap-folder-path.util';
+import { assertSomeImapFolderWasRead } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/assert-some-imap-folder-was-read.util';
+import { keepGmailAllMailFolder } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/keep-gmail-all-mail-folder.util';
 import { isImapMailboxNotFoundError } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/is-imap-mailbox-not-found-error.util';
 import { normalizeImapUnicode } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/normalize-imap-unicode.util';
 import { parseSyncCursor } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/parse-sync-cursor.util';
@@ -55,11 +57,16 @@ export class ImapGetMessageListService {
     }
 
     const client = await this.imapClientProvider.getClient(connectedAccount.id);
+    const results: GetMessageListsResponse = [];
 
     try {
-      const results: GetMessageListsResponse = [];
-
-      for (const folder of foldersToProcess) {
+      for (const folder of await keepGmailAllMailFolder({
+        client,
+        folders: foldersToProcess,
+        mailboxFolders: messageFolders,
+        logger: this.logger,
+        connectedAccountId: connectedAccount.id,
+      })) {
         try {
           const response = await this.getMessageList(client, folder);
 
@@ -75,8 +82,6 @@ export class ImapGetMessageListService {
           throw error;
         }
       }
-
-      return results;
     } catch (error) {
       this.logger.error(
         `Connected account ${connectedAccount.id}: Error fetching message list: ${error.message}`,
@@ -86,6 +91,8 @@ export class ImapGetMessageListService {
     } finally {
       await this.imapClientProvider.closeClient(client);
     }
+
+    return assertSomeImapFolderWasRead(results);
   }
 
   private async getMessageList(

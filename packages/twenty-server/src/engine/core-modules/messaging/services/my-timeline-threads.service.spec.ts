@@ -5,8 +5,11 @@ import {
 } from 'twenty-shared/types';
 import { FindOperator } from 'typeorm';
 
+import { MyMailCategory } from 'src/engine/core-modules/messaging/dtos/my-mail-category.enum';
 import { MyTimelineThreadsBox } from 'src/engine/core-modules/messaging/dtos/my-timeline-threads-box.enum';
+import { MyTimelineThreadsLabelService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-label.service';
 import { MyTimelineThreadsService } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
+import { WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-data-model.constant';
 
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_WORKSPACE_ID = '22222222-2222-4222-8222-222222222222';
@@ -79,6 +82,21 @@ const MESSAGE_CHANNELS = [
   },
 ];
 
+const MESSAGE_FOLDERS = [
+  {
+    id: 'folder-me-inbox',
+    workspaceId: WORKSPACE_ID,
+    messageChannelId: 'channel-me-email',
+    name: 'INBOX',
+  },
+  {
+    id: 'folder-colleague-inbox',
+    workspaceId: WORKSPACE_ID,
+    messageChannelId: 'channel-colleague',
+    name: 'INBOX',
+  },
+];
+
 // Evaluates TypeORM `where` objects (equality and In) against fixture rows, like the database would
 const matches = (
   row: Record<string, unknown>,
@@ -93,6 +111,16 @@ const matches = (
 const fakeCoreRepository = (rows: Record<string, unknown>[]) => ({
   find: jest.fn(async ({ where }: { where: Record<string, unknown> }) =>
     rows.filter((row) => matches(row, where)),
+  ),
+});
+
+// Like WorkspaceScopedRepository: the workspace id is merged into every query
+const fakeWorkspaceScopedRepository = (rows: Record<string, unknown>[]) => ({
+  find: jest.fn(
+    async (
+      workspaceId: string,
+      { where }: { where: Record<string, unknown> },
+    ) => rows.filter((row) => matches(row, { ...where, workspaceId })),
   ),
 });
 
@@ -135,6 +163,7 @@ const buildService = ({
   statsRows = [] as unknown[],
   lastMessageRows = [] as unknown[],
   participantRows = [] as unknown[],
+  isCategoriesFieldActive = false,
 } = {}) => {
   const builders: Record<string, RecordedCall[][]> = {};
   const resultsByRepository: Record<
@@ -166,10 +195,36 @@ const buildService = ({
     })),
   };
 
+  const channelsWithAccounts = MESSAGE_CHANNELS.map((channel) => ({
+    ...channel,
+    connectedAccount: CONNECTED_ACCOUNTS.find(
+      ({ id }) => id === channel.connectedAccountId,
+    ),
+  }));
+  const workspaceCacheService = {
+    getOrRecompute: jest.fn(async () => ({
+      flatFieldMetadataMaps: {
+        byUniversalIdentifier: isCategoriesFieldActive
+          ? {
+              [WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER]: {
+                isActive: true,
+              },
+            }
+          : {},
+      },
+    })),
+  };
+
   const service = new MyTimelineThreadsService(
     workspaceOrmManager as never,
     fakeCoreRepository(MESSAGE_CHANNELS) as never,
     fakeCoreRepository(CONNECTED_ACCOUNTS) as never,
+    new MyTimelineThreadsLabelService(
+      workspaceOrmManager as never,
+      workspaceCacheService as never,
+      fakeCoreRepository(channelsWithAccounts) as never,
+      fakeWorkspaceScopedRepository(MESSAGE_FOLDERS) as never,
+    ),
   );
 
   return { service, builders, workspaceOrmManager };
@@ -489,5 +544,106 @@ describe('MyTimelineThreadsService', () => {
         channel: expect.objectContaining({ provider: 'imap_smtp_caldav' }),
       }),
     ]);
+  });
+
+  describe('label filter', () => {
+    const getInbox = (
+      service: MyTimelineThreadsService,
+      label: { category?: MyMailCategory; folderName?: string },
+    ) =>
+      service.getMyTimelineThreads({
+        userWorkspaceId: ME,
+        workspaceId: WORKSPACE_ID,
+        page: 1,
+        pageSize: 20,
+        box: MyTimelineThreadsBox.INBOX,
+        ...label,
+      });
+
+    it('should keep a category to the caller own incoming messages, counted and listed alike', async () => {
+      const { service, builders } = buildService({
+        isCategoriesFieldActive: true,
+      });
+
+      await getInbox(service, { category: MyMailCategory.PROMOTIONS });
+
+      for (const calls of builders.messageThread) {
+        expect(boundParameters(calls)).toContainEqual({
+          labelChannelIds: ['channel-me-email'],
+          labelDirection: 'INCOMING',
+          labelCategory: 'promotions',
+        });
+      }
+    });
+
+    it('should let «Несортированные» take unchecked and uncategorised mail too', async () => {
+      const { service, builders } = buildService({
+        isCategoriesFieldActive: true,
+      });
+
+      await getInbox(service, { category: MyMailCategory.PRIMARY });
+
+      const conditions = builders.messageThread[0]
+        .filter(({ method }) => method === 'andWhere')
+        .map(({ args }) => String(args[0]));
+
+      expect(
+        conditions.some(
+          (condition) =>
+            condition.includes('"wschatMailCategories" IS NULL') &&
+            condition.includes('cardinality('),
+        ),
+      ).toBe(true);
+    });
+
+    it('should never read the category column while the field does not exist', async () => {
+      const { service, builders } = buildService();
+
+      await getInbox(service, { category: MyMailCategory.PRIMARY });
+
+      const promotions = await getInbox(service, {
+        category: MyMailCategory.PROMOTIONS,
+      });
+
+      const conditions = Object.values(builders)
+        .flat(2)
+        .flatMap(({ args }) => args.map(String));
+
+      expect(
+        conditions.some((condition) =>
+          condition.includes('wschatMailCategories'),
+        ),
+      ).toBe(false);
+      expect(promotions).toEqual({
+        totalNumberOfThreads: 0,
+        timelineThreads: [],
+      });
+    });
+
+    it('should find a folder by name among the caller own mailboxes only', async () => {
+      const { service, builders } = buildService();
+
+      await getInbox(service, { folderName: 'INBOX' });
+
+      for (const calls of builders.messageThread) {
+        expect(boundParameters(calls)).toContainEqual(
+          expect.objectContaining({
+            labelChannelIds: ['channel-me-email'],
+            labelFolderIds: ['folder-me-inbox'],
+          }),
+        );
+      }
+    });
+
+    it('should return nothing for a folder name the caller does not have', async () => {
+      const { service, workspaceOrmManager } = buildService();
+
+      const result = await getInbox(service, { folderName: 'Archive' });
+
+      expect(result).toEqual({ totalNumberOfThreads: 0, timelineThreads: [] });
+      expect(
+        workspaceOrmManager.getRepositoryWithoutPermissionChecks,
+      ).not.toHaveBeenCalled();
+    });
   });
 });

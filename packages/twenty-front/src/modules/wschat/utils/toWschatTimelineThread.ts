@@ -1,3 +1,5 @@
+import { isNonEmptyString } from '@sniptt/guards';
+
 import { type WschatMyTimelineThread } from '@/wschat/types/WschatMyTimelineThread';
 import {
   MessageChannelVisibility,
@@ -8,12 +10,16 @@ import {
 // The server returns only the viewer's own mail, which its owner always sees in full
 export const toWschatTimelineThread = (
   thread: WschatMyTimelineThread,
+  {
+    toSelfTitle,
+    noSubjectTitle,
+  }: { toSelfTitle: string; noSubjectTitle: string },
 ): TimelineThread => ({
   id: thread.id,
   read: true,
   visibility: MessageChannelVisibility.SHARE_EVERYTHING,
   firstParticipant: thread.counterpart ?? {
-    displayName: '',
+    displayName: thread.isToSelf ? toSelfTitle : '',
     firstName: '',
     lastName: '',
     avatarUrl: '',
@@ -23,7 +29,9 @@ export const toWschatTimelineThread = (
   participantCount: thread.counterpartCount,
   lastMessageReceivedAt: thread.lastMessageReceivedAt,
   lastMessageBody: thread.lastMessageBody,
-  subject: thread.subject,
+  subject: isNonEmptyString(thread.subject.trim())
+    ? thread.subject
+    : noSubjectTitle,
   numberOfMessagesInThread: thread.numberOfMessagesInThread,
   lastMessageIsDraft: thread.lastMessageIsDraft,
   channel: thread.channel,

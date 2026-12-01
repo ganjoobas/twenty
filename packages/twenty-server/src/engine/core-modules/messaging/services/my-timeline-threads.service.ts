@@ -6,9 +6,15 @@ import { MessageChannelType } from 'twenty-shared/types';
 import { escapeForIlike, isDefined } from 'twenty-shared/utils';
 import { In, type Repository } from 'typeorm';
 
+import { type MyMailCategory } from 'src/engine/core-modules/messaging/dtos/my-mail-category.enum';
 import { MyTimelineThreadsBox } from 'src/engine/core-modules/messaging/dtos/my-timeline-threads-box.enum';
 import { type MyTimelineThreadsWithTotalDTO } from 'src/engine/core-modules/messaging/dtos/my-timeline-thread.dto';
 import { type TimelineThreadChannelDTO } from 'src/engine/core-modules/messaging/dtos/timeline-thread-channel.dto';
+import { MyTimelineThreadsLabelService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-label.service';
+import {
+  applyMyTimelineThreadsLabelCondition,
+  type MyTimelineThreadsLabelFilter,
+} from 'src/engine/core-modules/messaging/utils/apply-my-timeline-threads-label-condition.util';
 import {
   buildMyTimelineThreads,
   MY_TIMELINE_THREAD_PREVIEW_MAX_LENGTH,
@@ -62,6 +68,7 @@ export class MyTimelineThreadsService {
     private readonly messageChannelRepository: Repository<MessageChannelEntity>,
     @InjectRepository(ConnectedAccountEntity)
     private readonly connectedAccountRepository: Repository<ConnectedAccountEntity>,
+    private readonly myTimelineThreadsLabelService: MyTimelineThreadsLabelService,
   ) {}
 
   async getMyTimelineThreads({
@@ -71,6 +78,8 @@ export class MyTimelineThreadsService {
     pageSize,
     box,
     search,
+    category,
+    folderName,
   }: {
     userWorkspaceId: string;
     workspaceId: string;
@@ -78,6 +87,8 @@ export class MyTimelineThreadsService {
     pageSize: number;
     box: MyTimelineThreadsBox;
     search?: string | null;
+    category?: MyMailCategory | null;
+    folderName?: string | null;
   }): Promise<MyTimelineThreadsWithTotalDTO> {
     const ownMailChannels = await this.findOwnMailChannels({
       userWorkspaceId,
@@ -85,6 +96,17 @@ export class MyTimelineThreadsService {
     });
 
     if (ownMailChannels.messageChannelIds.length === 0) {
+      return { totalNumberOfThreads: 0, timelineThreads: [] };
+    }
+
+    const labelFilter = await this.myTimelineThreadsLabelService.resolveFilter({
+      workspaceId,
+      messageChannelIds: ownMailChannels.messageChannelIds,
+      category,
+      folderName,
+    });
+
+    if (labelFilter?.kind === 'nothing') {
       return { totalNumberOfThreads: 0, timelineThreads: [] };
     }
 
@@ -102,6 +124,7 @@ export class MyTimelineThreadsService {
           messageChannelIds: ownMailChannels.messageChannelIds,
           direction: DIRECTION_BY_BOX[box],
           searchWords,
+          labelFilter,
           offset: (page - 1) * pageSize,
           pageSize,
         });
@@ -216,6 +239,7 @@ export class MyTimelineThreadsService {
     messageChannelIds,
     direction,
     searchWords,
+    labelFilter,
     offset,
     pageSize,
   }: {
@@ -223,6 +247,10 @@ export class MyTimelineThreadsService {
     messageChannelIds: string[];
     direction: MyMessageRow['direction'] | null;
     searchWords: string[];
+    labelFilter: Exclude<
+      MyTimelineThreadsLabelFilter,
+      { kind: 'nothing' }
+    > | null;
     offset: number;
     pageSize: number;
   }): Promise<{ totalNumberOfThreads: number; messageThreadIds: string[] }> {
@@ -268,6 +296,15 @@ export class MyTimelineThreadsService {
         messageChannelIds,
         searchWords,
       });
+
+      if (isDefined(labelFilter)) {
+        applyMyTimelineThreadsLabelCondition(queryBuilder, {
+          schemaName,
+          messageChannelIds,
+          direction,
+          labelFilter,
+        });
+      }
     }
 
     const totalNumberOfThreads = await totalQueryBuilder.getCount();

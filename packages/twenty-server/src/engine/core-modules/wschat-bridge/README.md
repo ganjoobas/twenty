@@ -652,6 +652,7 @@ rejects any other value. Channel values (`ch`): `WHATSAPP`, `WHATSAPP_BUSINESS`,
 | wschatCall | `wschatImported` | BOOLEAN, default `false`, not null | |
 | wschatCall | `wschatViewerIds` | ARRAY (text); visibility fact | |
 | wschatCall | `wschatOpenToAll` | BOOLEAN, default `false`, not null; visibility fact | |
+| messageChannelMessageAssociation (system) | `wschatMailCategories` | ARRAY (text), null = not checked; written by the Gmail category job, see "Mail" | `primary`, `promotions`, `social`, `updates`, `forums` |
 | wschatCall | `person` → person, `answeredBy` → workspaceMember, `conversation` → wschatConversation | RELATION (many-to-one) | |
 
 A SELECT cannot be created without options (`validate-field-metadata-input-options.util.ts`),
@@ -903,12 +904,16 @@ viewer's own mail: incoming and sent, people outside the CRM included. Server:
 `core-modules/messaging/my-timeline-threads.resolver.ts`, core GraphQL query
 
 ```graphql
-getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL, search: String): MyTimelineThreadsWithTotal!
+getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL, search: String,
+                     category: MyMailCategory, folderName: String): MyTimelineThreadsWithTotal!
+getMyMailLabels: MyMailLabels!   # categories: [MyMailCategory!]!, folderNames: [String!]!
 # box: ALL | INBOX (an own incoming message) | SENT (an own outgoing message)
+# MyMailCategory: PRIMARY | PROMOTIONS | SOCIAL | UPDATES | FORUMS
 # MyTimelineThread: id, subject, lastMessageBody (≤280 chars), lastMessageReceivedAt,
 #   lastMessageDirection (INCOMING | OUTGOING), lastMessageIsDraft, numberOfMessagesInThread,
 #   counterpart (TimelineThreadParticipant: sender of an incoming last message,
-#   first recipient of an outgoing one, never one of the viewer's addresses), counterpartCount, channel
+#   first recipient of an outgoing one, never one of the viewer's addresses), counterpartCount,
+#   isToSelf (every address on the last message is the viewer's own), channel
 ```
 
 - Own mail only, whatever the visibility settings: the channels are the
@@ -932,7 +937,75 @@ getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL
 - The page refreshes its first page when the window regains focus and every
   minute while open and visible (not while a search is being typed), merging
   by thread id so pages already loaded stay.
-- Not done: read/unread, folders, archiving, labels.
+- Rows: a message whose every address is the viewer's own reads «Себе»
+  (`isToSelf`), an empty subject «(без темы)» next to the text.
+- Sorting the inbox (a row of choices under «Входящие» only, scrolling
+  sideways when long; hidden while a search is applied, which looks through
+  the whole inbox as in Gmail, and back with the same choice once the search
+  is cleared): Gmail categories, then the folders of the viewer's other
+  mailboxes. `getMyMailLabels` says what there is: categories only when some
+  own incoming message has one (one query, a `bool_or` per category; then
+  PRIMARY always first, the others only if they occur), folders of own non-Gmail mailboxes holding incoming mail
+  (presence only, no counts). No categories but folders: the first choice is
+  «Все» (no filter). Neither: no row.
+  - `category`: one own message of the thread (of the box's direction) has it.
+    PRIMARY also takes messages with no categories or not checked yet, so
+    other providers' mail and archived mail stay reachable. Before the field
+    below exists, PRIMARY filters nothing and the other categories find nothing.
+  - `folderName`: the server finds folders of that name among the caller's own
+    non-Gmail mailboxes only (`core.messageFolder`) and keeps threads with an
+    own message linked to one (`messageChannelMessageAssociationMessageFolder`,
+    written by the import). No such folder: nothing.
+- Not done: read/unread, archiving.
+
+### Gmail categories
+
+Gmail's inbox tabs are not mutually exclusive (one thread can be both
+«Несортированные» and «Оповещения»), and «Несортированные» is its own search
+`category:primary`, not "everything else".
+
+- Field `messageChannelMessageAssociation.wschatMailCategories` (ARRAY of
+  text, nullable, no default; created by `enforce` like every field of the
+  model): `null` not checked yet, `[]` checked and in no tab, otherwise the
+  tabs it is in (`primary`, `promotions`, `social`, `updates`, `forums`).
+  Until the field exists nothing reads or writes the column: the page and the
+  job ask the workspace metadata cache, not the table.
+- Job `WschatMailCategoriesJob` (messaging queue,
+  `modules/messaging/wschat-mail-categories`), queued every time a mailbox
+  finishes a sync (`markAsMessageSyncCompleted`, one line), deduplicated per
+  mailbox while one waits or runs. It leaves at once
+  unless the account is IMAP on `imap.gmail.com` / `imap.googlemail.com` (from
+  the saved settings, without connecting). It takes up to 500 of the mailbox's
+  unchecked messages (newest first; the rest wait for the next sync), and only
+  then connects: per folder of those messages, five `X-GM-RAW
+  category:<tab>` searches over their UID range, crossed with their UIDs, and
+  the folder is written at once (no record events, at most 100 rows per
+  update). A message found in no tab or with an unparsable id gets `[]`; so do
+  the messages of a folder that no longer exists on the server (SELECT answers
+  "mailbox not found"). A folder that cannot answer for now (another SELECT
+  refusal, a search that fails on a live connection) is left `null` and the
+  run goes on. No `X-GM-EXT-1`: nothing is written. A connection no longer
+  usable, or any other error, stops the run; what was written stays and the
+  rest stays `null` for the next one.
+  Failures log one line without addresses; the job never throws, never touches
+  the mailbox status, and the import is unaffected.
+- Gmail over IMAP reads only "All Mail": on a server with `X-GM-EXT-1` the
+  message list is built from the folder with special use `\All` alone (only
+  if the import policy reads it; the person's choice is kept), because Gmail
+  shows one message in INBOX, All Mail, Important… and one fetch saved it once
+  per folder (182 records for 83 messages). Only when that is safe: a fetch
+  where no processed folder has a cursor is a full sync, which deletes what
+  other folders imported (and messages older than
+  `MESSAGING_IMAP_IMPORT_SINCE_DAYS` would not come back). So All Mail alone
+  is read when it has a cursor or no folder of the mailbox (selected or not)
+  has one; while it has none and another folder does, the folders are read as before with one
+  warning; All Mail gets its cursor on that sync. "All Mail" hidden in
+  Gmail: as before, one warning.
+- A list fetch over folders to read that could read none of them (each one
+  "mailbox not found") fails as a temporary error instead of answering an
+  empty mailbox, which would count as a full sync and delete every message
+  (`drivers/imap/utils/assert-some-imap-folder-was-read.util.ts`). Other servers: unchanged
+  (`drivers/imap/utils/keep-gmail-all-mail-folder.util.ts`).
 
 `MESSAGING_IMAP_IMPORT_SINCE_DAYS` (server setting, number, default 0): the
 first sync of an IMAP folder lists only messages of the last N days (IMAP

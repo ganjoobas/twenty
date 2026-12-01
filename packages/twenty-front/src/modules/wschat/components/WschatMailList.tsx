@@ -16,7 +16,10 @@ import { WschatMailEmptyState } from '@/wschat/components/WschatMailEmptyState';
 import { useWschatMailboxStatus } from '@/wschat/hooks/useWschatMailboxStatus';
 import { useWschatMailRefresh } from '@/wschat/hooks/useWschatMailRefresh';
 import { useWschatMyTimelineThreads } from '@/wschat/hooks/useWschatMyTimelineThreads';
-import { type WschatMailBox } from '@/wschat/types/WschatMyTimelineThread';
+import {
+  type WschatMailBox,
+  type WschatMailLabel,
+} from '@/wschat/types/WschatMyTimelineThread';
 import { toWschatTimelineThread } from '@/wschat/utils/toWschatTimelineThread';
 
 const StyledContainer = styled.div`
@@ -29,12 +32,14 @@ const StyledContainer = styled.div`
 
 type WschatMailListProps = {
   box: WschatMailBox;
+  label: WschatMailLabel | null;
   search: string | null;
   isTyping: boolean;
 };
 
 export const WschatMailList = ({
   box,
+  label,
   search,
   isTyping,
 }: WschatMailListProps) => {
@@ -47,7 +52,11 @@ export const WschatMailList = ({
     fetchMoreThreads,
     error,
     refetch,
-  } = useWschatMyTimelineThreads({ box, search });
+  } = useWschatMyTimelineThreads({ box, label, search });
+  const rowTitles = {
+    toSelfTitle: t({ message: 'To myself', context: 'wschat.mail' }),
+    noSubjectTitle: t({ message: '(no subject)', context: 'wschat.mail' }),
+  };
   const { status, loading: statusLoading } = useWschatMailboxStatus();
 
   useWschatMailRefresh({ refresh: refreshFirstPage, isPaused: isTyping });
@@ -93,7 +102,7 @@ export const WschatMailList = ({
         {threads.map((thread) => (
           <EmailThreadPreview
             key={thread.id}
-            thread={toWschatTimelineThread(thread)}
+            thread={toWschatTimelineThread(thread, rowTitles)}
             divider
           />
         ))}

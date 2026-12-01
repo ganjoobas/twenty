@@ -36,6 +36,10 @@ export class MyTimelineThreadDTO {
   @Field(() => Int)
   counterpartCount: number;
 
+  // Every address on the last message is one of the viewer's own
+  @Field()
+  isToSelf: boolean;
+
   @Field(() => TimelineThreadChannelDTO, { nullable: true })
   channel: TimelineThreadChannelDTO | null;
 }

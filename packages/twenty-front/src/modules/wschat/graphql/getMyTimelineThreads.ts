@@ -9,12 +9,16 @@ export const GET_MY_TIMELINE_THREADS = gql`
     $pageSize: Int!
     $box: MyTimelineThreadsBox!
     $search: String
+    $category: MyMailCategory
+    $folderName: String
   ) {
     getMyTimelineThreads(
       page: $page
       pageSize: $pageSize
       box: $box
       search: $search
+      category: $category
+      folderName: $folderName
     ) {
       totalNumberOfThreads
       timelineThreads {
@@ -29,6 +33,7 @@ export const GET_MY_TIMELINE_THREADS = gql`
           ...ParticipantFragment
         }
         counterpartCount
+        isToSelf
         channel {
           type
           provider

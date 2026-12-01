@@ -11,6 +11,7 @@ const thread = (id: string, subject = id): WschatMyTimelineThread => ({
   numberOfMessagesInThread: 1,
   counterpart: null,
   counterpartCount: 0,
+  isToSelf: false,
   channel: null,
 });
 

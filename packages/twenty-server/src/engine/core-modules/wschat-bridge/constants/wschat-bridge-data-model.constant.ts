@@ -94,6 +94,12 @@ const COMPANY = STANDARD_OBJECTS.company.universalIdentifier;
 const WORKSPACE_MEMBER = STANDARD_OBJECTS.workspaceMember.universalIdentifier;
 const CONVERSATION = WSCHAT_BRIDGE_CONVERSATION_OBJECT.universalIdentifier;
 const CALL = WSCHAT_BRIDGE_CALL_OBJECT.universalIdentifier;
+const MAIL_ASSOCIATION =
+  STANDARD_OBJECTS.messageChannelMessageAssociation.universalIdentifier;
+
+// Read by the «Почта» page and the Gmail category job, which stay off until this field exists (README, "Mail")
+export const WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER =
+  '0be1124a-c280-484e-a120-cf1116632024';
 
 const OPEN_IN_WSCHAT: WschatBridgeLocalizedText = {
   en: 'Open in WSChat',
@@ -802,4 +808,13 @@ export const WSCHAT_BRIDGE_FIELDS: WschatBridgeFieldDefinition[] = [
     'everyone',
     'всем',
   ),
+  // messageChannelMessageAssociation: null means not checked yet, so no default
+  field({
+    objectUniversalIdentifier: MAIL_ASSOCIATION,
+    universalIdentifier: WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER,
+    name: 'wschatMailCategories',
+    type: ARRAY,
+    icon: 'IconTag',
+    label: { en: 'Gmail categories', ru: 'Категории Gmail' },
+  }),
 ];

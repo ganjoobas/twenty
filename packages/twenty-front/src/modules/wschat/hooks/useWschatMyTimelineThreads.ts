@@ -9,6 +9,7 @@ import { fetchWschatMailPagesUntilNew } from '@/wschat/utils/fetchWschatMailPage
 import { mergeWschatRefreshedFirstPage } from '@/wschat/utils/mergeWschatRefreshedFirstPage';
 import {
   type WschatMailBox,
+  type WschatMailLabel,
   type WschatMyTimelineThreadsQueryResult,
   type WschatMyTimelineThreadsQueryVariables,
 } from '@/wschat/types/WschatMyTimelineThread';
@@ -16,14 +17,18 @@ import {
 export const useWschatMyTimelineThreads = ({
   box,
   search,
+  label,
 }: {
   box: WschatMailBox;
   search: string | null;
+  label: WschatMailLabel | null;
 }) => {
   const apolloCoreClient = useApolloCoreClient();
   const [isFetchingMore, setIsFetchingMore] = useState(false);
-  // Pages fetched for this box and search; a refresh of page 1 does not move it
-  const pagingKey = `${box}:${search ?? ''}`;
+  const category = label?.category ?? null;
+  const folderName = label?.folderName ?? null;
+  // Pages fetched for this box, label and search; a refresh of page 1 does not move it
+  const pagingKey = JSON.stringify([box, category, folderName, search]);
   const [paging, setPaging] = useState({
     key: pagingKey,
     lastFetchedPage: 1,
@@ -39,6 +44,8 @@ export const useWschatMyTimelineThreads = ({
     pageSize: TIMELINE_THREADS_DEFAULT_PAGE_SIZE,
     box,
     search,
+    category,
+    folderName,
   };
 
   const { data, loading, error, fetchMore, refetch, updateQuery } = useQuery<

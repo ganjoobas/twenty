@@ -1,3 +1,4 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { MessageParticipantRole } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -146,10 +147,11 @@ export const buildMyTimelineThreads = ({
     }
 
     const threadStats = statsByThreadId.get(messageThreadId);
+    const lastMessageParticipants = participants.filter(
+      ({ messageId }) => messageId === lastMessage.id,
+    );
     const counterparts = pickMyTimelineThreadCounterparts({
-      participants: participants.filter(
-        ({ messageId }) => messageId === lastMessage.id,
-      ),
+      participants: lastMessageParticipants,
       direction: lastMessage.direction,
       ownHandles,
     });
@@ -168,6 +170,14 @@ export const buildMyTimelineThreads = ({
           ? toParticipant(counterparts[0])
           : null,
         counterpartCount: counterparts.length,
+        isToSelf:
+          counterparts.length === 0 &&
+          // A draft with no recipient yet is not to oneself
+          lastMessageParticipants.some(
+            ({ role, handle }) =>
+              OUTGOING_COUNTERPART_ROLES.includes(role) &&
+              isNonEmptyString(handle?.trim()),
+          ),
         channel:
           channelByMessageChannelId.get(lastMessage.messageChannelId) ?? null,
       },

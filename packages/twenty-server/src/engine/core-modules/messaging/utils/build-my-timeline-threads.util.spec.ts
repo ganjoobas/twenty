@@ -146,6 +146,41 @@ describe('buildMyTimelineThreads', () => {
     });
   });
 
+  it('should mark a message whose every address is mine as to myself, and only that one', () => {
+    const build = (participants: MyMessageParticipantRow[]) =>
+      buildMyTimelineThreads({
+        messageThreadIds: ['thread'],
+        stats: [],
+        lastMessages: [message({ direction: 'OUTGOING' })],
+        participants,
+        ownHandles: OWN_HANDLES,
+        channelByMessageChannelId: new Map(),
+      })[0];
+
+    expect(
+      build([
+        participant(MessageParticipantRole.FROM, 'me@company.com'),
+        participant(MessageParticipantRole.TO, 'Sales@Company.com '),
+      ]),
+    ).toMatchObject({ isToSelf: true, counterpart: null });
+    expect(
+      build([
+        participant(MessageParticipantRole.FROM, 'me@company.com'),
+        participant(MessageParticipantRole.TO, 'client@client.com'),
+      ]).isToSelf,
+    ).toBe(false);
+    // Nobody recorded at all, or a draft with only its sender, is not "to myself"
+    expect(build([]).isToSelf).toBe(false);
+    expect(
+      build([participant(MessageParticipantRole.FROM, 'me@company.com')])
+        .isToSelf,
+    ).toBe(false);
+    expect(
+      build([participant(MessageParticipantRole.CC, 'sales@company.com')])
+        .isToSelf,
+    ).toBe(true);
+  });
+
   it('should drop a thread with no own message left', () => {
     expect(
       buildMyTimelineThreads({

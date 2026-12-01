@@ -5,6 +5,25 @@ import {
 
 export type WschatMailBox = 'INBOX' | 'SENT' | 'ALL';
 
+export type WschatMailCategory =
+  | 'PRIMARY'
+  | 'PROMOTIONS'
+  | 'SOCIAL'
+  | 'UPDATES'
+  | 'FORUMS';
+
+// A Gmail category, or a folder of the viewer's other mailboxes by its name
+export type WschatMailLabel =
+  | { category: WschatMailCategory; folderName?: never }
+  | { folderName: string; category?: never };
+
+export type WschatMyMailLabelsQueryResult = {
+  getMyMailLabels: {
+    categories: WschatMailCategory[];
+    folderNames: string[];
+  };
+};
+
 export type WschatMyTimelineThread = {
   id: string;
   subject: string;
@@ -15,6 +34,7 @@ export type WschatMyTimelineThread = {
   numberOfMessagesInThread: number;
   counterpart: TimelineThreadParticipant | null;
   counterpartCount: number;
+  isToSelf: boolean;
   channel: TimelineThreadChannel | null;
 };
 
@@ -30,4 +50,6 @@ export type WschatMyTimelineThreadsQueryVariables = {
   pageSize: number;
   box: WschatMailBox;
   search: string | null;
+  category: WschatMailCategory | null;
+  folderName: string | null;
 };

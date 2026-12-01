@@ -19,12 +19,15 @@ const THREAD = {
     workspaceMemberId: null,
   },
   counterpartCount: 1,
+  isToSelf: false,
   channel: null,
 };
 
+const TITLES = { toSelfTitle: 'To myself', noSubjectTitle: '(no subject)' };
+
 describe('toWschatTimelineThread', () => {
   it('should show the other party and open for its owner', () => {
-    expect(toWschatTimelineThread(THREAD)).toMatchObject({
+    expect(toWschatTimelineThread(THREAD, TITLES)).toMatchObject({
       id: 'thread-1',
       visibility: MessageChannelVisibility.SHARE_EVERYTHING,
       firstParticipant: { displayName: 'Anna Petrova' },
@@ -35,13 +38,29 @@ describe('toWschatTimelineThread', () => {
     });
   });
 
-  it('should keep a row for a message to oneself', () => {
+  it('should name a message to oneself instead of leaving the sender empty', () => {
     expect(
-      toWschatTimelineThread({
-        ...THREAD,
-        counterpart: null,
-        counterpartCount: 0,
-      }).firstParticipant,
+      toWschatTimelineThread(
+        { ...THREAD, counterpart: null, counterpartCount: 0, isToSelf: true },
+        TITLES,
+      ).firstParticipant,
+    ).toMatchObject({ displayName: 'To myself', handle: '' });
+  });
+
+  it('should keep an empty sender when nobody is known', () => {
+    expect(
+      toWschatTimelineThread(
+        { ...THREAD, counterpart: null, counterpartCount: 0 },
+        TITLES,
+      ).firstParticipant,
     ).toMatchObject({ displayName: '', handle: '' });
+  });
+
+  it('should show a placeholder for a message without a subject and keep its text', () => {
+    for (const subject of ['', '   ']) {
+      expect(
+        toWschatTimelineThread({ ...THREAD, subject }, TITLES),
+      ).toMatchObject({ subject: '(no subject)', lastMessageBody: 'Thanks' });
+    }
   });
 });

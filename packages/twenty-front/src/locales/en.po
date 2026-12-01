@@ -161,6 +161,12 @@ msgstr "(no icon selected)"
 msgid "(No name)"
 msgstr "(No name)"
 
+#. js-lingui-id: C9gew/
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "(no subject)"
+msgstr "(no subject)"
+
 #. js-lingui-id: p35p2M
 #: src/modules/ui/input/components/IconPicker.tsx
 msgid "(selected: {selectedIconKey})"
@@ -14511,6 +14517,12 @@ msgstr "Former member"
 msgid "Forms are meant for manual triggers"
 msgstr "Forms are meant for manual triggers"
 
+#. js-lingui-id: V3t+O0
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Forums"
+msgstr "Forums"
+
 #. js-lingui-id: nm91BR
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
 msgid "Forwarding address"
@@ -23785,6 +23797,12 @@ msgstr "Previous value:"
 msgid "Pricing"
 msgstr "Pricing"
 
+#. js-lingui-id: A/gFN8
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Primary"
+msgstr "Primary"
+
 #. js-lingui-id: 0Ni6nR
 #: src/modules/object-record/record-field/ui/form-types/components/FormEmailsFieldInput.tsx
 #: src/modules/object-record/record-field/ui/form-types/components/FormEmailsFieldInput.tsx
@@ -23930,6 +23948,12 @@ msgstr "Profile - Settings"
 #: src/modules/settings/security/components/SettingsSecurityEditableProfileFields.tsx
 msgid "Profile Picture"
 msgstr "Profile Picture"
+
+#. js-lingui-id: tSemfa
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Promotions"
+msgstr "Promotions"
 
 #. js-lingui-id: W9uQXX
 #: src/modules/workflow/workflow-steps/workflow-actions/ai-agent-action/components/WorkflowAiAgentPromptField.tsx
@@ -28424,6 +28448,12 @@ msgstr "Snoozed until {eventTime}"
 msgid "SOC 2"
 msgstr "SOC 2"
 
+#. js-lingui-id: w0rauw
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Social"
+msgstr "Social"
+
 #. js-lingui-id: mbsiG9
 #: src/modules/settings/admin-panel/constants/BillingArrangementSeatCapModeLabels.ts
 msgid "Soft cap"
@@ -28548,6 +28578,12 @@ msgstr "Sort by"
 #: src/modules/side-panel/pages/page-layout/utils/__tests__/shouldHideChartSetting.test.ts
 msgid "Sort By Group"
 msgstr "Sort By Group"
+
+#. js-lingui-id: lDJ8XP
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Sort inbox"
+msgstr "Sort inbox"
 
 #. js-lingui-id: fLIwZB
 #: src/modules/object-record/record-index/utils/getNonReadableViewFieldSubTitle.ts
@@ -31000,6 +31036,12 @@ msgstr "to"
 msgid "To"
 msgstr "To"
 
+#. js-lingui-id: yhVAQ9
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "To myself"
+msgstr "To myself"
+
 #. js-lingui-id: 3LAYqi
 #: src/modules/wschat/components/WschatMailComposeButton.tsx
 msgid "To write, connect a mailbox that can send (SMTP)"
@@ -32451,6 +32493,12 @@ msgstr "Updated {objectLabel}"
 #: src/modules/workflow/workflow-variables/utils/generate/generateWaitForEventOutputSchema.ts
 msgid "Updated Fields"
 msgstr "Updated Fields"
+
+#. js-lingui-id: xTl8ia
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Updates"
+msgstr "Updates"
 
 #. js-lingui-id: xuCD/Q
 #: src/modules/ai/constants/CrudToolStatusLabels.ts
