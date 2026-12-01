@@ -653,6 +653,8 @@ rejects any other value. Channel values (`ch`): `WHATSAPP`, `WHATSAPP_BUSINESS`,
 | wschatCall | `wschatViewerIds` | ARRAY (text); visibility fact | |
 | wschatCall | `wschatOpenToAll` | BOOLEAN, default `false`, not null; visibility fact | |
 | messageChannelMessageAssociation (system) | `wschatMailCategories` | ARRAY (text), null = not checked; written by the Gmail category job, see "Mail" | `primary`, `promotions`, `social`, `updates`, `forums` |
+| messageChannelMessageAssociation (system) | `wschatMailTrashLabels` | ARRAY (text), null = not moved to the mailbox trash; Gmail labels kept for the return, see "Mail" | — |
+| messageChannelMessageAssociation (system) | `wschatMailTrashExternalId` | TEXT, `"<trash>:<uid>"` of the message in the mailbox trash, see "Mail" | — |
 | wschatCall | `person` → person, `answeredBy` → workspaceMember, `conversation` → wschatConversation | RELATION (many-to-one) | |
 
 A SELECT cannot be created without options (`validate-field-metadata-input-options.util.ts`),
@@ -907,7 +909,13 @@ viewer's own mail: incoming and sent, people outside the CRM included. Server:
 getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL, search: String,
                      category: MyMailCategory, folderName: String): MyTimelineThreadsWithTotal!
 getMyMailLabels: MyMailLabels!   # categories: [MyMailCategory!]!, folderNames: [String!]!
-# box: ALL | INBOX (an own incoming message) | SENT (an own outgoing message)
+getMyMailTrash: MyMailTrash!     # canDeleteInMailbox: Boolean!, retentionDays: Int!
+deleteMyMailThreads(messageThreadIds: [UUID!]!, alsoInMailbox: Boolean!): [MyMailThreadChange!]!
+restoreMyMailThreads(messageThreadIds: [UUID!]!): [MyMailThreadChange!]!
+# box: ALL | INBOX (an own incoming message) | SENT (an own outgoing message) | TRASH (see below)
+# MyMailThreadChange: messageThreadId, outcome (DONE | CRM_ONLY | FAILED), reason
+#   (MAILBOX_NOT_SUPPORTED | MAILBOX_TRASH_NOT_FOUND | MAILBOX_MOVE_FAILED | MAILBOX_UNREACHABLE |
+#    MESSAGE_GONE_FROM_MAILBOX); a code, the page words it in the viewer's language
 # MyMailCategory: PRIMARY | PROMOTIONS | SOCIAL | UPDATES | FORUMS
 # MyTimelineThread: id, subject, lastMessageBody (≤280 chars), lastMessageReceivedAt,
 #   lastMessageDirection (INCOMING | OUTGOING), lastMessageIsDraft, numberOfMessagesInThread,
@@ -957,6 +965,123 @@ getMyMailLabels: MyMailLabels!   # categories: [MyMailCategory!]!, folderNames: 
     own message linked to one (`messageChannelMessageAssociationMessageFolder`,
     written by the import). No such folder: nothing.
 - Not done: read/unread, archiving.
+
+### Delete and «Корзина»
+
+A thread is shared: one `messageThread` holds the message for every mailbox
+of the workspace that has it. So «Удалить» never deletes the thread or its
+messages; it soft-deletes the caller's **own links**
+(`messageChannelMessageAssociation`) to the thread's messages, in the caller's
+own mailboxes exactly as the list picks them (`findOwnMailChannels`; never a
+mailbox shared by a colleague). A colleague who has the message keeps it; a
+thread where the caller has no own link is left alone and not reported.
+Server: `my-mail-trash.resolver.ts`, `services/my-mail-threads-{delete,restore}.service.ts`,
+`services/my-mailbox-trash.service.ts` (IMAP), `services/my-timeline-threads-trash.service.ts`
+(the list). Same guard as the list: the person's own session only.
+
+- The question «Удалить переписку?»: «Только в CRM» or «И в почтовом ящике»
+  (offered only when `getMyMailTrash.canDeleteInMailbox`: the field below
+  exists and one own mailbox is IMAP). The row's trash button and the
+  side panel's «Удалить» on a `messageThread` both ask it
+  (`DeleteRecordsCommand.tsx` routes that object to
+  `modules/wschat/components/WschatDeleteMailThreadsCommand.tsx`; every other
+  object deletes as upstream). After any answer the page reloads its list
+  from page 1 (browser event `wschat-mail-changed`) and a toast says what
+  happened; a failure carries its reason.
+- Only in the CRM: the own links are soft-deleted (repository `softDelete`),
+  nothing reaches the mail server.
+- In the mailbox too (IMAP only). The mailbox must connect, announce both
+  `MOVE` and `UIDPLUS` (without MOVE imapflow copies and then always
+  expunges, and without UIDPLUS that expunge removes every message flagged
+  deleted in the folder), have a trash (special use `\Trash`, else a name
+  that reads as a trash, `getStandardFolderByRegex`) and that trash must not be
+  a folder the import reads (`core.messageFolder`: any folder of the mailbox
+  under "all folders", only `isSynced` ones under "selected folders", as
+  `imap-get-message-list.service.ts` picks them), or the import would read the
+  moved mail back. Otherwise the thread is FAILED (MAILBOX_NOT_SUPPORTED,
+  MAILBOX_TRASH_NOT_FOUND, MAILBOX_UNREACHABLE) and nothing changes.
+  - A message is recognised only by its exact Message-ID: a header SEARCH
+    (which matches substrings) only picks candidates, their envelopes decide.
+    The import stores a real id `<…@…>`; a message without one carries its uid
+    instead (`imap-get-messages.service.ts`) and is never recognised on the
+    server (`utils/match-mailbox-message-id.util.ts`): a thread with such an own
+    message is refused for the mailbox (MAILBOX_NOT_SUPPORTED) before anything
+    happens.
+  - Before the first move every message of the thread is checked at its uid
+    (`"<folder>:<uid>"` in `messageExternalId`): one that is not there or is
+    another message fails the whole thread with MESSAGE_MOVED_IN_MAILBOX
+    (moved in the mail app, or UIDVALIDITY changed), nothing moves; «Только в
+    CRM» stays possible.
+  - Labels (Gmail's, `[]` elsewhere) are written to `wschatMailTrashLabels`
+    while the link lives, then `UID MOVE` of exactly those uids (a list, never
+    a range). The place in the trash comes from the COPYUID map; a uid the map
+    lacks is first looked for in its folder (still there: not moved, labels
+    cleared, MAILBOX_MOVE_FAILED), then by exact search in the trash, else
+    stays unknown (`null`); it is written to
+    `wschatMailTrashExternalId` and the link is soft-deleted.
+  - A refused or unanswered MOVE is read back from the folder: what is still
+    there failed (labels cleared, MAILBOX_MOVE_FAILED), what left is finished as
+    moved. A broken connection: FAILED MAILBOX_UNREACHABLE and the labels stay,
+    so the next attempt finds the message in the trash (exact Message-ID) and
+    finishes. What did move is written even when another folder fails, so the
+    CRM never claims a moved message is still in place.
+  - A message already in the trash folder, a link of a mailbox that is not IMAP
+    or with an unreadable external id: deleted in the CRM only (CRM_ONLY,
+    MAILBOX_NOT_SUPPORTED for the not-IMAP case).
+- Fields on `messageChannelMessageAssociation`, created by `enforce`:
+  `wschatMailTrashLabels` (ARRAY of text; `null` the mailbox was not touched,
+  otherwise the Gmail labels kept for the return) and
+  `wschatMailTrashExternalId` (TEXT, `"<trash>:<uid>"` in the mailbox trash).
+  Until both exist nothing reads or writes them and «И в почтовом ящике» is
+  refused (and not offered); CRM-only deletion and «Корзина» work.
+- «Корзина» (`box: TRASH`, the fourth tab): threads with an own soft-deleted
+  link to a living message of a living thread; count, last message, subject
+  and people come from those links. No inbox sorting there; the search works.
+  Other boxes never see a deleted link. A line on top says how long the trash
+  keeps mail (`workspace.trashRetentionDays`); an empty trash says so with
+  the same line.
+- «Восстановить»: per own deleted link of the thread. A living twin for the
+  same mailbox and message (the import brought it back, or it was deleted
+  twice) makes the deleted one surplus: it is destroyed, the newest deletion
+  being the one kept when there is no living link. `null` labels: restored as
+  is. Otherwise the message is looked for in the mailbox trash at
+  `wschatMailTrashExternalId` (its envelope checked), else by exact Message-ID
+  (the newest of several exact matches; nothing else is touched). Exactly one
+  message is moved back to its folder (Gmail: "All Mail", and the inbox if that
+  move is refused); its new uid comes from the COPYUID map or an exact search
+  in its folder, goes to `messageExternalId`, Gmail labels are put back (each
+  alone if Gmail refuses the set), both fields are cleared and the link
+  restored; a connection lost while the labels go back answers FAILED and
+  keeps them for the next attempt. Not in the trash but in its folder (put
+  back in the mail app, or by an attempt cut off before the labels): the new
+  uid, and the kept labels go back on it. Nowhere, or no real Message-ID and
+  no recorded place: restored in the CRM as it is, CRM_ONLY with
+  MESSAGE_GONE_FROM_MAILBOX (the text in the CRM is intact). A server that no
+  longer announces MOVE/UIDPLUS: the trash is not touched; not found in its
+  folder, the link is restored in the CRM with MAILBOX_NOT_SUPPORTED and the
+  page asks to take the message out of the trash in the mail app. A refused move or
+  no connection: FAILED, the link stays in the trash.
+- One thread that fails (a database write included) is answered FAILED and
+  the others go on; at most `TIMELINE_THREADS_MAX_PAGE_SIZE` (50) threads per
+  call.
+- Writes: chunks of at most 100 rows, every one also bound to the own
+  mailboxes; labels and ids are bookkeeping writes without record events,
+  soft delete / restore / destroy go through the repository like the records
+  API. Logs carry no addresses or subjects.
+- After `trashRetentionDays` (14 by default) the workspace trash cleanup
+  destroys the deleted links for good; the message in the CRM then has no own
+  link left (another mailbox's link keeps it). Until then the message cleaner
+  counts a deleted link as a reference (`findReferencedMessageIds`), and the
+  removal of a mailbox (`deleteMessageChannelMessageAssociationsByChannelId`)
+  and a blocked sender (`messaging-blocklist-item-delete-messages.job.ts`)
+  take the deleted links too (`withDeleted`). Deletions the import asks for by
+  external id (`deleteMessagesChannelMessageAssociationsAndRelatedOrphans`) are
+  left as they were: they reach only living links, so a uid that left its
+  folder through our own move never takes a link out of «Корзина».
+- Not followed: a message deleted or moved in the mail app itself is not
+  noticed by the CRM (the import does not report removals); a later full
+  resync of the mailbox may import a CRM-only deleted message again as a new
+  link (restoring then destroys the deleted twin).
 
 ### Gmail categories
 

@@ -8,6 +8,7 @@ import { FindOperator } from 'typeorm';
 import { MyMailCategory } from 'src/engine/core-modules/messaging/dtos/my-mail-category.enum';
 import { MyTimelineThreadsBox } from 'src/engine/core-modules/messaging/dtos/my-timeline-threads-box.enum';
 import { MyTimelineThreadsLabelService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-label.service';
+import { MyTimelineThreadsTrashService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-trash.service';
 import { MyTimelineThreadsService } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
 import { WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-data-model.constant';
 
@@ -144,6 +145,7 @@ const recordingQueryBuilder = (
     'distinctOn',
     'offset',
     'limit',
+    'withDeleted',
   ]) {
     builder[method] = (...args: unknown[]) => {
       calls.push({ method, args });
@@ -225,6 +227,7 @@ const buildService = ({
       fakeCoreRepository(channelsWithAccounts) as never,
       fakeWorkspaceScopedRepository(MESSAGE_FOLDERS) as never,
     ),
+    new MyTimelineThreadsTrashService(workspaceOrmManager as never),
   );
 
   return { service, builders, workspaceOrmManager };
@@ -644,6 +647,105 @@ describe('MyTimelineThreadsService', () => {
       expect(
         workspaceOrmManager.getRepositoryWithoutPermissionChecks,
       ).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('«Корзина»', () => {
+    const conditionsOf = (calls: RecordedCall[]) =>
+      calls
+        .filter(({ method }) => method === 'andWhere')
+        .map(({ args }) => String(args[0]));
+
+    it('should list only threads with an own deleted link of a living message', async () => {
+      const { service, builders } = buildService({
+        threadCount: 1,
+        threadRows: [{ id: 'thread-1' }],
+        isCategoriesFieldActive: true,
+      });
+
+      await service.getMyTimelineThreads({
+        userWorkspaceId: ME,
+        workspaceId: WORKSPACE_ID,
+        page: 1,
+        pageSize: 20,
+        box: MyTimelineThreadsBox.TRASH,
+        search: 'invoice',
+        category: MyMailCategory.PROMOTIONS,
+      });
+
+      const [countCalls, listCalls] = builders.messageThread;
+
+      expect(conditionsOf(countCalls)[0]).toContain(
+        '"boxAssociation"."deletedAt" IS NOT NULL',
+      );
+      expect(conditionsOf(listCalls)).toEqual(
+        expect.arrayContaining([
+          'messageThread.deletedAt IS NULL',
+          'ownMessages.deletedAt IS NULL',
+          'ownAssociations.deletedAt IS NOT NULL',
+        ]),
+      );
+      for (const calls of [...builders.messageThread, ...builders.message]) {
+        expect(new Set(boundChannelIds(calls))).toEqual(
+          new Set(['channel-me-email']),
+        );
+      }
+      for (const calls of builders.message) {
+        expect(calls).toContainEqual({ method: 'withDeleted', args: [] });
+        expect(conditionsOf(calls)).toEqual(
+          expect.arrayContaining([
+            'message.deletedAt IS NULL',
+            'association.deletedAt IS NOT NULL',
+          ]),
+        );
+      }
+
+      const allConditions = Object.values(builders)
+        .flat(2)
+        .flatMap(({ args }) => args.map(String));
+
+      expect(
+        allConditions.some((condition) =>
+          condition.includes('"searchAssociation"."deletedAt" IS NOT NULL'),
+        ),
+      ).toBe(true);
+      // The inbox's sorting has no meaning in the trash
+      expect(
+        allConditions.some((condition) =>
+          condition.includes('wschatMailCategories'),
+        ),
+      ).toBe(false);
+    });
+
+    it.each([
+      MyTimelineThreadsBox.ALL,
+      MyTimelineThreadsBox.INBOX,
+      MyTimelineThreadsBox.SENT,
+    ])('should keep deleted links out of %s', async (box) => {
+      const { service, builders } = buildService({
+        threadCount: 1,
+        threadRows: [{ id: 'thread-1' }],
+      });
+
+      await service.getMyTimelineThreads({
+        userWorkspaceId: ME,
+        workspaceId: WORKSPACE_ID,
+        page: 1,
+        pageSize: 20,
+        box,
+        search: 'invoice',
+      });
+
+      const allCalls = Object.values(builders).flat(2);
+
+      expect(allCalls.some(({ method }) => method === 'withDeleted')).toBe(
+        false,
+      );
+      expect(
+        allCalls
+          .flatMap(({ args }) => args.map(String))
+          .some((condition) => condition.includes('IS NOT NULL')),
+      ).toBe(false);
     });
   });
 });

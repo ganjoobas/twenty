@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
 import { TIMELINE_THREADS_DEFAULT_PAGE_SIZE } from '@/activities/emails/constants/Messaging';
+import { useListenToBrowserEvent } from '@/browser-event/hooks/useListenToBrowserEvent';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
+import { WSCHAT_MAIL_CHANGED_BROWSER_EVENT_NAME } from '@/wschat/constants/WschatMailChangedBrowserEventName';
 import { GET_MY_TIMELINE_THREADS } from '@/wschat/graphql/getMyTimelineThreads';
 import { fetchWschatMailPagesUntilNew } from '@/wschat/utils/fetchWschatMailPagesUntilNew';
 import { mergeWschatRefreshedFirstPage } from '@/wschat/utils/mergeWschatRefreshedFirstPage';
@@ -140,6 +142,22 @@ export const useWschatMyTimelineThreads = ({
       // A failed background refresh keeps the list as it is; the next one tries again
     }
   };
+
+  // A delete or restore anywhere: a merge would keep the rows that left, so the list starts over from page 1
+  const reload = async () => {
+    setPaging({ key: pagingKey, lastFetchedPage: 1, isExhausted: false });
+
+    try {
+      await refetch(firstPageVariables);
+    } catch {
+      // The list keeps what it shows; the next refresh tries again
+    }
+  };
+
+  useListenToBrowserEvent({
+    eventName: WSCHAT_MAIL_CHANGED_BROWSER_EVENT_NAME,
+    onBrowserEvent: reload,
+  });
 
   return {
     threads,

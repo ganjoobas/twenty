@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { isNonEmptyString } from '@sniptt/guards';
 import { MessageChannelType } from 'twenty-shared/types';
-import { escapeForIlike, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { In, type Repository } from 'typeorm';
 
 import { type MyMailCategory } from 'src/engine/core-modules/messaging/dtos/my-mail-category.enum';
@@ -11,10 +11,15 @@ import { MyTimelineThreadsBox } from 'src/engine/core-modules/messaging/dtos/my-
 import { type MyTimelineThreadsWithTotalDTO } from 'src/engine/core-modules/messaging/dtos/my-timeline-thread.dto';
 import { type TimelineThreadChannelDTO } from 'src/engine/core-modules/messaging/dtos/timeline-thread-channel.dto';
 import { MyTimelineThreadsLabelService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-label.service';
+import { MyTimelineThreadsTrashService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-trash.service';
 import {
   applyMyTimelineThreadsLabelCondition,
   type MyTimelineThreadsLabelFilter,
 } from 'src/engine/core-modules/messaging/utils/apply-my-timeline-threads-label-condition.util';
+import {
+  applyOwnMessageCondition,
+  applySearchCondition,
+} from 'src/engine/core-modules/messaging/utils/apply-my-timeline-threads-message-conditions.util';
 import {
   buildMyTimelineThreads,
   MY_TIMELINE_THREAD_PREVIEW_MAX_LENGTH,
@@ -24,7 +29,6 @@ import {
 } from 'src/engine/core-modules/messaging/utils/build-my-timeline-threads.util';
 import { ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
 import { MessageChannelEntity } from 'src/engine/metadata-modules/message-channel/entities/message-channel.entity';
-import { type WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
@@ -50,12 +54,14 @@ const DIRECTION_BY_BOX: Record<
   [MyTimelineThreadsBox.ALL]: null,
   [MyTimelineThreadsBox.INBOX]: 'INCOMING',
   [MyTimelineThreadsBox.SENT]: 'OUTGOING',
+  [MyTimelineThreadsBox.TRASH]: null,
 };
 
 export type OwnMailChannels = {
   messageChannelIds: string[];
   ownHandles: Set<string>;
   channelByMessageChannelId: Map<string, TimelineThreadChannelDTO>;
+  connectedAccountIdByMessageChannelId: Map<string, string>;
 };
 
 // The «Почта» page (bridge README, "Mail"): threads of the caller's own mail channels only, whatever their
@@ -69,6 +75,7 @@ export class MyTimelineThreadsService {
     @InjectRepository(ConnectedAccountEntity)
     private readonly connectedAccountRepository: Repository<ConnectedAccountEntity>,
     private readonly myTimelineThreadsLabelService: MyTimelineThreadsLabelService,
+    private readonly myTimelineThreadsTrashService: MyTimelineThreadsTrashService,
   ) {}
 
   async getMyTimelineThreads({
@@ -99,12 +106,16 @@ export class MyTimelineThreadsService {
       return { totalNumberOfThreads: 0, timelineThreads: [] };
     }
 
-    const labelFilter = await this.myTimelineThreadsLabelService.resolveFilter({
-      workspaceId,
-      messageChannelIds: ownMailChannels.messageChannelIds,
-      category,
-      folderName,
-    });
+    const isTrash = box === MyTimelineThreadsBox.TRASH;
+    // Sorting by label is the inbox's; the trash keeps only the search
+    const labelFilter = isTrash
+      ? null
+      : await this.myTimelineThreadsLabelService.resolveFilter({
+          workspaceId,
+          messageChannelIds: ownMailChannels.messageChannelIds,
+          category,
+          folderName,
+        });
 
     if (labelFilter?.kind === 'nothing') {
       return { totalNumberOfThreads: 0, timelineThreads: [] };
@@ -118,16 +129,20 @@ export class MyTimelineThreadsService {
       .slice(0, MY_TIMELINE_THREADS_SEARCH_MAX_WORDS);
 
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
-      const { totalNumberOfThreads, messageThreadIds } =
-        await this.findThreadPage({
-          workspaceId,
-          messageChannelIds: ownMailChannels.messageChannelIds,
-          direction: DIRECTION_BY_BOX[box],
-          searchWords,
-          labelFilter,
-          offset: (page - 1) * pageSize,
-          pageSize,
-        });
+      const pageQuery = {
+        workspaceId,
+        messageChannelIds: ownMailChannels.messageChannelIds,
+        searchWords,
+        offset: (page - 1) * pageSize,
+        pageSize,
+      };
+      const { totalNumberOfThreads, messageThreadIds } = isTrash
+        ? await this.myTimelineThreadsTrashService.findThreadPage(pageQuery)
+        : await this.findThreadPage({
+            ...pageQuery,
+            direction: DIRECTION_BY_BOX[box],
+            labelFilter,
+          });
 
       if (messageThreadIds.length === 0) {
         return { totalNumberOfThreads, timelineThreads: [] };
@@ -137,10 +152,21 @@ export class MyTimelineThreadsService {
         messageThreadIds,
         messageChannelIds: ownMailChannels.messageChannelIds,
       };
-      const [stats, lastMessages] = await Promise.all([
-        this.findOwnThreadStats(ownMessagesOfPage),
-        this.findOwnLastMessages(ownMessagesOfPage),
-      ]);
+      const [stats, lastMessages] = await Promise.all(
+        isTrash
+          ? [
+              this.myTimelineThreadsTrashService.findOwnThreadStats(
+                ownMessagesOfPage,
+              ),
+              this.myTimelineThreadsTrashService.findOwnLastMessages(
+                ownMessagesOfPage,
+              ),
+            ]
+          : [
+              this.findOwnThreadStats(ownMessagesOfPage),
+              this.findOwnLastMessages(ownMessagesOfPage),
+            ],
+      );
 
       return {
         totalNumberOfThreads,
@@ -181,6 +207,7 @@ export class MyTimelineThreadsService {
         messageChannelIds: [],
         ownHandles: new Set(),
         channelByMessageChannelId: new Map(),
+        connectedAccountIdByMessageChannelId: new Map(),
       };
     }
 
@@ -231,6 +258,12 @@ export class MyTimelineThreadsService {
       messageChannelIds: messageChannels.map(({ id }) => id),
       ownHandles,
       channelByMessageChannelId,
+      connectedAccountIdByMessageChannelId: new Map(
+        messageChannels.map((channel) => [
+          channel.id,
+          channel.connectedAccountId,
+        ]),
+      ),
     };
   }
 
@@ -275,26 +308,29 @@ export class MyTimelineThreadsService {
         ownChannelIds: messageChannelIds,
       });
 
-    this.applyOwnMessageCondition(totalQueryBuilder, {
+    applyOwnMessageCondition(totalQueryBuilder, {
       schemaName,
       messageChannelIds,
       direction,
+      associationState: 'live',
     });
 
     // The ordering join already keeps own messages; the box still needs one own message of its direction
     if (isDefined(direction)) {
-      this.applyOwnMessageCondition(threadIdsQueryBuilder, {
+      applyOwnMessageCondition(threadIdsQueryBuilder, {
         schemaName,
         messageChannelIds,
         direction,
+        associationState: 'live',
       });
     }
 
     for (const queryBuilder of [totalQueryBuilder, threadIdsQueryBuilder]) {
-      this.applySearch(queryBuilder, {
+      applySearchCondition(queryBuilder, {
         schemaName,
         messageChannelIds,
         searchWords,
+        associationState: 'live',
       });
 
       if (isDefined(labelFilter)) {
@@ -317,85 +353,6 @@ export class MyTimelineThreadsService {
       .getRawMany<{ id: string }>();
 
     return { totalNumberOfThreads, messageThreadIds: rows.map(({ id }) => id) };
-  }
-
-  private applyOwnMessageCondition(
-    queryBuilder: WorkspaceSelectQueryBuilder,
-    {
-      schemaName,
-      messageChannelIds,
-      direction,
-    }: {
-      schemaName: string;
-      messageChannelIds: string[];
-      direction: MyMessageRow['direction'] | null;
-    },
-  ): void {
-    queryBuilder.andWhere(
-      `EXISTS (
-        SELECT 1
-        FROM "${schemaName}"."message" "boxMessage"
-        INNER JOIN "${schemaName}"."messageChannelMessageAssociation" "boxAssociation"
-          ON "boxAssociation"."messageId" = "boxMessage"."id"
-          AND "boxAssociation"."deletedAt" IS NULL
-        WHERE "boxMessage"."messageThreadId" = "messageThread"."id"
-          AND "boxMessage"."deletedAt" IS NULL
-          AND "boxAssociation"."messageChannelId" IN (:...boxChannelIds)
-          ${isDefined(direction) ? 'AND "boxAssociation"."direction" = :boxDirection' : ''}
-      )`,
-      {
-        boxChannelIds: messageChannelIds,
-        ...(isDefined(direction) ? { boxDirection: direction } : {}),
-      },
-    );
-  }
-
-  // Every word must match the subject or a participant of one of the caller's own messages of the thread
-  private applySearch(
-    queryBuilder: WorkspaceSelectQueryBuilder,
-    {
-      schemaName,
-      messageChannelIds,
-      searchWords,
-    }: {
-      schemaName: string;
-      messageChannelIds: string[];
-      searchWords: string[];
-    },
-  ): void {
-    searchWords.forEach((searchWord, index) => {
-      const parameterName = `searchWord${index}`;
-
-      queryBuilder.andWhere(
-        `EXISTS (
-          SELECT 1
-          FROM "${schemaName}"."message" "searchMessage"
-          INNER JOIN "${schemaName}"."messageChannelMessageAssociation" "searchAssociation"
-            ON "searchAssociation"."messageId" = "searchMessage"."id"
-            AND "searchAssociation"."deletedAt" IS NULL
-          WHERE "searchMessage"."messageThreadId" = "messageThread"."id"
-            AND "searchMessage"."deletedAt" IS NULL
-            AND "searchAssociation"."messageChannelId" IN (:...searchChannelIds)
-            AND (
-              "searchMessage"."subject" ILIKE :${parameterName}
-              OR EXISTS (
-                SELECT 1
-                FROM "${schemaName}"."messageParticipant" "searchParticipant"
-                WHERE "searchParticipant"."messageId" = "searchMessage"."id"
-                  AND "searchParticipant"."deletedAt" IS NULL
-                  AND (
-                    "searchParticipant"."handle" ILIKE :${parameterName}
-                    OR "searchParticipant"."displayName" ILIKE :${parameterName}
-                  )
-              )
-            )
-        )`,
-        {
-          searchChannelIds: messageChannelIds,
-          [parameterName]: `%${escapeForIlike(searchWord)}%`,
-        },
-      );
-    });
   }
 
   private async findOwnThreadStats({

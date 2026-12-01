@@ -21,7 +21,7 @@ import { type WschatMailBox } from '@/wschat/types/WschatMyTimelineThread';
 import { buildWschatMailLabelOptions } from '@/wschat/utils/buildWschatMailLabelOptions';
 
 const WSCHAT_MAIL_TAB_LIST_ID = 'wschat-mail-boxes';
-const WSCHAT_MAIL_BOXES: WschatMailBox[] = ['INBOX', 'SENT', 'ALL'];
+const WSCHAT_MAIL_BOXES: WschatMailBox[] = ['INBOX', 'SENT', 'ALL', 'TRASH'];
 
 const StyledHeaderActions = styled.div`
   align-items: center;
@@ -90,6 +90,7 @@ export const WschatMailPage = () => {
     { id: 'INBOX', title: t({ message: 'Inbox', context: 'wschat.mail' }) },
     { id: 'SENT', title: t({ message: 'Sent', context: 'wschat.mail' }) },
     { id: 'ALL', title: allTitle },
+    { id: 'TRASH', title: t({ message: 'Trash', context: 'wschat.mail' }) },
   ];
 
   return (

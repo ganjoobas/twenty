@@ -5,6 +5,7 @@ import { IsEnum, IsOptional, Max, MaxLength, Min } from 'class-validator';
 
 import { CoreResolver } from 'src/engine/api/graphql/graphql-config/decorators/core-resolver.decorator';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { OWN_USER_SESSION_ACCESS_POLICY } from 'src/engine/core-modules/messaging/constants/own-user-session-access-policy.constant';
 import {
   TIMELINE_THREADS_MAX_PAGE_SIZE,
   TIMELINE_THREADS_SEARCH_INPUT_MAX_LENGTH,
@@ -19,7 +20,6 @@ import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.ent
 import { AuthUserWorkspaceId } from 'src/engine/decorators/auth/auth-user-workspace-id.decorator';
 import { AuthWorkspace } from 'src/engine/decorators/auth/auth-workspace.decorator';
 import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
-import { type AccessPolicy } from 'src/engine/guards/types/access-policy.type';
 import { CustomPermissionGuard } from 'src/engine/guards/custom-permission.guard';
 
 const MY_MAIL_FOLDER_NAME_MAX_LENGTH = 255;
@@ -56,22 +56,6 @@ class GetMyTimelineThreadsArgs {
   @MaxLength(MY_MAIL_FOLDER_NAME_MAX_LENGTH)
   folderName?: string;
 }
-
-// Only the person himself: keys, apps, assistants and impersonation get nothing here
-const OWN_USER_SESSION_ACCESS_POLICY: AccessPolicy = {
-  authPrincipals: {
-    userSession: {
-      standard: true,
-      impersonated: false,
-      playground: true,
-      workspaceAgnostic: false,
-    },
-    apiKey: false,
-    oauthClient: false,
-    application: false,
-  },
-  requiredPermissionFlags: [],
-};
 
 @CoreResolver(() => MyTimelineThreadsWithTotalDTO)
 @UseFilters(AuthGraphqlApiExceptionFilter)

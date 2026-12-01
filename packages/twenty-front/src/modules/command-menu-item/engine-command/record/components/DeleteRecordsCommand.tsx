@@ -1,5 +1,8 @@
 import { DeleteCoreWorkflowsCommand } from '@/object-core/workflows/components/DeleteCoreWorkflowsCommand';
-import { type RecordGqlOperationFilter } from 'twenty-shared/types';
+import {
+  type RecordGqlOperationFilter,
+  StandardObjectNameSingular,
+} from 'twenty-shared/types';
 import { HeadlessEngineCommandWrapperEffect } from '@/command-menu-item/engine-command/components/HeadlessEngineCommandWrapperEffect';
 import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command/hooks/useHeadlessCommandContextApi';
 import { useRemoveNavigationMenuItemByTargetRecordId } from '@/navigation-menu-item/common/hooks/useRemoveNavigationMenuItemByTargetRecordId';
@@ -13,6 +16,7 @@ import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { useLingui } from '@lingui/react/macro';
+import { WschatDeleteMailThreadsCommand } from '@/wschat/components/WschatDeleteMailThreadsCommand';
 
 const DeleteWorkspaceRecordsCommand = () => {
   const { t } = useLingui();
@@ -82,7 +86,14 @@ const DeleteWorkspaceRecordsCommand = () => {
 };
 
 export const DeleteRecordsCommand = () => {
-  const { coreObjectName } = useHeadlessCommandContextApi();
+  const { coreObjectName, objectMetadataItem } = useHeadlessCommandContextApi();
+  // WSChat fork: a mail thread is shared by every mailbox that has it (WSCHAT.md, «Почта»)
+  if (
+    objectMetadataItem?.nameSingular ===
+    StandardObjectNameSingular.MessageThread
+  ) {
+    return <WschatDeleteMailThreadsCommand />;
+  }
   return coreObjectName === 'workflow' ? (
     <DeleteCoreWorkflowsCommand />
   ) : (

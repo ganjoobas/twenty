@@ -8203,6 +8203,12 @@ msgstr "Could not claim this application"
 msgid "Could not complete the claim. Please try again."
 msgstr "Could not complete the claim. Please try again."
 
+#. js-lingui-id: FRUImo
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Could not connect to the mailbox. Try again later."
+msgstr "Could not connect to the mailbox. Try again later."
+
 #. js-lingui-id: VVRHmR
 #: src/modules/settings/security/components/approvedAccessDomains/SettingsSecurityApprovedAccessDomainRowDropdownMenu.tsx
 msgid "Could not delete approved access domain"
@@ -9958,6 +9964,12 @@ msgstr "delete"
 msgid "Delete"
 msgstr "Delete"
 
+#. js-lingui-id: Y14++s
+#: src/modules/wschat/components/WschatMailThreadRow.tsx
+msgctxt "wschat.mail"
+msgid "Delete"
+msgstr "Delete"
+
 #. js-lingui-id: KocE4m
 #: src/modules/inbox/components/NavigationDrawerInboxChannelItem.tsx
 msgid "Delete {channelName}?"
@@ -10105,6 +10117,12 @@ msgstr "Delete column"
 #: src/modules/workflow/workflow-diagram/workflow-edges/components/WorkflowDiagramDefaultEdgeEditable.tsx
 msgid "Delete connection"
 msgstr "Delete connection"
+
+#. js-lingui-id: 8hWzp7
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "Delete conversation?"
+msgstr "Delete conversation?"
 
 #. js-lingui-id: 4xlcyV
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
@@ -10353,6 +10371,12 @@ msgstr "Deleted {successfulCount} of {totalCount} connections. Could not delete:
 #: src/modules/object-record/record-sharing/utils/getRecordShareLabel.ts
 msgid "Deleted member"
 msgstr "Deleted member"
+
+#. js-lingui-id: MJFk1p
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Deleted only in the CRM: this mailbox cannot be changed from here."
+msgstr "Deleted only in the CRM: this mailbox cannot be changed from here."
 
 #. js-lingui-id: oAhMKF
 #: src/modules/mention/components/MentionRecordChip.tsx
@@ -16163,6 +16187,18 @@ msgstr "In progress: enforce message and calendar channel visibility with record
 msgid "In the list"
 msgstr "In the list"
 
+#. js-lingui-id: Ay3u0h
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "In the mailbox too"
+msgstr "In the mailbox too"
+
+#. js-lingui-id: CPipID
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "In the mailbox, the message goes to its own trash too."
+msgstr "In the mailbox, the message goes to its own trash too."
+
 #. js-lingui-id: JtosUX
 #: src/modules/settings/privacy/components/SettingsPrivacySafeguards.tsx
 msgid "In transit and at rest"
@@ -16936,6 +16972,12 @@ msgstr "Isolation"
 #: src/modules/settings/security/components/sso/SettingsSsoOidcForm.tsx
 msgid "Issuer URI"
 msgstr "Issuer URI"
+
+#. js-lingui-id: OqFJuS
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "It goes to the trash and can be restored from there. The trash keeps it for {days}."
+msgstr "It goes to the trash and can be restored from there. The trash keeps it for {days}."
 
 #. js-lingui-id: Lj7sBL
 #: src/modules/localization/hooks/useLocaleOptions.ts
@@ -18493,6 +18535,12 @@ msgstr "Mail Account"
 msgid "Mail is loading…"
 msgstr "Mail is loading…"
 
+#. js-lingui-id: 9aDqto
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "Mail stays in the trash for {days}, then it is deleted for good."
+msgstr "Mail stays in the trash for {days}, then it is deleted for good."
+
 #. js-lingui-id: 6Dd2PM
 #: src/modules/settings/admin-panel/health-status/maintenance-mode/components/SettingsAdminMaintenanceMode.tsx
 msgid "Maintenance"
@@ -19638,6 +19686,12 @@ msgstr "Move Up"
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
 msgid "Move work forward across teams and agents"
 msgstr "Move work forward across teams and agents"
+
+#. js-lingui-id: 3suaUE
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Moved to the trash"
+msgstr "Moved to the trash"
 
 #. js-lingui-id: Qf/mt6
 #: src/modules/log-console/constants/LogConsoleRecordActions.ts
@@ -21569,6 +21623,18 @@ msgstr "Not empty"
 msgid "Not empty of Address"
 msgstr "Not empty of Address"
 
+#. js-lingui-id: PUSE2/
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Not everything was deleted"
+msgstr "Not everything was deleted"
+
+#. js-lingui-id: BbqsE/
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Not everything was restored"
+msgstr "Not everything was restored"
+
 #. js-lingui-id: pAtylB
 #: src/modules/object-record/record-field/ui/form-types/components/VariableChip.tsx
 msgid "Not Found"
@@ -22158,6 +22224,12 @@ msgstr "only in {monthName}"
 #: src/utils/cron-to-human/descriptors/getMonthsDescription.ts
 msgid "only in {remainingMonths} and {0}"
 msgstr "only in {remainingMonths} and {0}"
+
+#. js-lingui-id: C2q7xz
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "Only in CRM"
+msgstr "Only in CRM"
 
 #. js-lingui-id: C+E8P0
 #: src/modules/front-components/media-session/components/FrontComponentMediaPermissionModal.tsx
@@ -25587,6 +25659,12 @@ msgstr "restore"
 msgid "Restore"
 msgstr "Restore"
 
+#. js-lingui-id: hDBIoh
+#: src/modules/wschat/components/WschatMailThreadRow.tsx
+msgctxt "wschat.mail"
+msgid "Restore"
+msgstr "Restore"
+
 #. js-lingui-id: 8KyDbM
 #: src/modules/command-menu-item/engine-command/record/components/RestoreRecordsCommand.tsx
 msgid "Restore {objectLabel}"
@@ -25602,10 +25680,28 @@ msgstr "Restore the activity type settings defined by the application"
 msgid "Restored"
 msgstr "Restored"
 
+#. js-lingui-id: GXbVyR
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored"
+msgstr "Restored"
+
 #. js-lingui-id: fkvsIG
 #: src/modules/log-console/constants/LogConsoleRecordActions.ts
 msgid "Restored from trash"
 msgstr "Restored from trash"
+
+#. js-lingui-id: 7IuIzq
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored in the CRM; the message is no longer in the mailbox."
+msgstr "Restored in the CRM; the message is no longer in the mailbox."
+
+#. js-lingui-id: WVkd82
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored only in the CRM: take the message out of the trash in your mail app."
+msgstr "Restored only in the CRM: take the message out of the trash in your mail app."
 
 #. js-lingui-id: rNDhLF
 #: src/modules/side-panel/pages/share-record/components/SidePanelShareRecordGeneralAccessItem.tsx
@@ -29986,6 +30082,18 @@ msgstr "The icon your workflow trigger will display in the command menu"
 msgid "The mail server certificate is invalid"
 msgstr "The mail server certificate is invalid"
 
+#. js-lingui-id: bDC4OD
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The mail server refused to move the message."
+msgstr "The mail server refused to move the message."
+
+#. js-lingui-id: JVPwvb
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The mailbox has no trash folder."
+msgstr "The mailbox has no trash folder."
+
 #. js-lingui-id: OpK2Nq
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
 msgid "The marketplace could not be loaded. Check your connection and try again."
@@ -30000,6 +30108,12 @@ msgstr "The MCP servers could not be loaded, so this step cannot be edited right
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettings.tsx
 msgid "The Member role cannot be deleted"
 msgstr "The Member role cannot be deleted"
+
+#. js-lingui-id: 4G/0xA
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The message is no longer where it was in the mailbox. You can delete it only in the CRM."
+msgstr "The message is no longer where it was in the mailbox. You can delete it only in the CRM."
 
 #. js-lingui-id: JNopdb
 #: src/modules/page-layout/widgets/email-thread/components/MessageThreadWidget.tsx
@@ -30159,6 +30273,12 @@ msgstr "The transcript expired before it could be imported."
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
 msgid "The transcript is being prepared…"
 msgstr "The transcript is being prepared…"
+
+#. js-lingui-id: mXAi2K
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "The trash is empty"
+msgstr "The trash is empty"
 
 #. js-lingui-id: qMTT4Z
 #: src/modules/settings/billing/components/SettingsBillingLimitForm.tsx
@@ -30520,6 +30640,12 @@ msgstr "This connection does not exist or is not available for this application.
 msgid "This conversation is no longer available."
 msgstr "This conversation is no longer available."
 
+#. js-lingui-id: 2gnqdV
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "This conversation is not in your mailboxes"
+msgstr "This conversation is not in your mailboxes"
+
 #. js-lingui-id: 5VD/sC
 #: src/modules/settings/domains/components/SettingPublicDomain.tsx
 msgid "This custom domain does not exist or does not belong to this application."
@@ -30595,6 +30721,12 @@ msgstr "This is the current signing key. Revoking it will invalidate every JWT s
 #: src/modules/workflow/workflow-steps/workflow-actions/http-request-action/components/KeyValuePairInput.tsx
 msgid "This key should be set through body input"
 msgstr "This key should be set through body input"
+
+#. js-lingui-id: EG4VCn
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "This mailbox cannot be changed from here. You can delete it only in the CRM."
+msgstr "This mailbox cannot be changed from here. You can delete it only in the CRM."
 
 #. js-lingui-id: 3Xb+Zj
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceBillingArrangementModal.tsx
@@ -31370,6 +31502,12 @@ msgstr "Translate or rename?"
 #: src/pages/settings/data-model/SettingsObjectTranslations.tsx
 msgid "Translations"
 msgstr "Translations"
+
+#. js-lingui-id: JZ+5kg
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Trash"
+msgstr "Trash"
 
 #. js-lingui-id: R3UKip
 #: src/modules/inbox/components/NavigationDrawerInboxTriageSection.tsx

@@ -162,6 +162,8 @@ export class MessagingMessageCleanerService {
               where: { messageChannelId },
               take: ORPHAN_CLEANUP_PAGE_SIZE,
               select: { id: true },
+              // WSChat fork: links in the CRM trash go with their mailbox
+              withDeleted: true,
             });
 
           if (associations.length === 0) {
@@ -301,9 +303,11 @@ export class MessagingMessageCleanerService {
     messageChannelMessageAssociationRepository: WorkspaceRepository<MessageChannelMessageAssociationWorkspaceEntity>,
     messageIds: string[],
   ): Promise<string[]> {
+    // WSChat fork: a link in the CRM trash keeps its message until the trash cleanup destroys it
     const associations = await messageChannelMessageAssociationRepository.find({
       where: { messageId: In(messageIds) },
       select: { messageId: true },
+      withDeleted: true,
     });
 
     return associations.map(({ messageId }) => messageId);

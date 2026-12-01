@@ -3,7 +3,7 @@ import {
   type TimelineThreadParticipant,
 } from '~/generated/graphql';
 
-export type WschatMailBox = 'INBOX' | 'SENT' | 'ALL';
+export type WschatMailBox = 'INBOX' | 'SENT' | 'ALL' | 'TRASH';
 
 export type WschatMailCategory =
   | 'PRIMARY'

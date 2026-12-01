@@ -223,6 +223,8 @@ export class BlocklistItemDeleteMessagesJob {
             messageChannelId: messageChannel.id,
             messageId: In(messageIds),
           },
+          // WSChat fork: links in the CRM trash go with the blocked sender too
+          withDeleted: true,
         });
 
       if (messageChannelMessageAssociationsToDelete.length === 0) {

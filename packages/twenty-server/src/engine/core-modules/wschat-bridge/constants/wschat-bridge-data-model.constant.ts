@@ -101,6 +101,12 @@ const MAIL_ASSOCIATION =
 export const WSCHAT_MAIL_CATEGORIES_FIELD_UNIVERSAL_IDENTIFIER =
   '0be1124a-c280-484e-a120-cf1116632024';
 
+// «Почта» deletion in the mailbox itself stays off until this field exists (README, "Mail")
+export const WSCHAT_MAIL_TRASH_LABELS_FIELD_UNIVERSAL_IDENTIFIER =
+  'a9d2bfcb-1ec0-4bd6-8936-cedfd2f640ba';
+export const WSCHAT_MAIL_TRASH_EXTERNAL_ID_FIELD_UNIVERSAL_IDENTIFIER =
+  '2f2ed19d-496e-462e-a174-91b9506b3427';
+
 const OPEN_IN_WSCHAT: WschatBridgeLocalizedText = {
   en: 'Open in WSChat',
   ru: 'Открыть в WSChat',
@@ -816,5 +822,24 @@ export const WSCHAT_BRIDGE_FIELDS: WschatBridgeFieldDefinition[] = [
     type: ARRAY,
     icon: 'IconTag',
     label: { en: 'Gmail categories', ru: 'Категории Gmail' },
+  }),
+  // null: not moved to the mailbox trash; otherwise the Gmail labels it had, for the return
+  field({
+    objectUniversalIdentifier: MAIL_ASSOCIATION,
+    universalIdentifier: WSCHAT_MAIL_TRASH_LABELS_FIELD_UNIVERSAL_IDENTIFIER,
+    name: 'wschatMailTrashLabels',
+    type: ARRAY,
+    icon: 'IconTrash',
+    label: { en: 'Labels before mailbox trash', ru: 'Метки до корзины ящика' },
+  }),
+  // "<trash folder>:<uid>" of the message in the mailbox trash, null when not moved or not found there
+  field({
+    objectUniversalIdentifier: MAIL_ASSOCIATION,
+    universalIdentifier:
+      WSCHAT_MAIL_TRASH_EXTERNAL_ID_FIELD_UNIVERSAL_IDENTIFIER,
+    name: 'wschatMailTrashExternalId',
+    type: TEXT,
+    icon: 'IconTrash',
+    label: { en: 'Place in mailbox trash', ru: 'Место в корзине ящика' },
   }),
 ];

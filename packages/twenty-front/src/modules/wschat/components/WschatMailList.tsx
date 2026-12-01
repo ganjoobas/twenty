@@ -1,5 +1,7 @@
 import { styled } from '@linaria/react';
+import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
+import { useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { IconRefresh } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
@@ -8,13 +10,17 @@ import { themeCssVariables } from 'twenty-ui/theme';
 import { ActivityList } from '@/activities/components/ActivityList';
 import { CustomResolverFetchMoreLoader } from '@/activities/components/CustomResolverFetchMoreLoader';
 import { SkeletonLoader } from '@/activities/components/SkeletonLoader';
-import { EmailThreadPreview } from '@/activities/emails/components/EmailThreadPreview';
 import { AnimatedPlaceholder } from '@/ui/feedback/empty-state/components/AnimatedPlaceholder/AnimatedPlaceholder';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
 import { ErrorState } from '@/ui/feedback/empty-state/components/ErrorState';
+import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
+import { WschatMailDeleteDialog } from '@/wschat/components/WschatMailDeleteDialog';
 import { WschatMailEmptyState } from '@/wschat/components/WschatMailEmptyState';
+import { WschatMailThreadRow } from '@/wschat/components/WschatMailThreadRow';
 import { useWschatMailboxStatus } from '@/wschat/hooks/useWschatMailboxStatus';
 import { useWschatMailRefresh } from '@/wschat/hooks/useWschatMailRefresh';
+import { useWschatMailThreadChanges } from '@/wschat/hooks/useWschatMailThreadChanges';
+import { useWschatMailTrash } from '@/wschat/hooks/useWschatMailTrash';
 import { useWschatMyTimelineThreads } from '@/wschat/hooks/useWschatMyTimelineThreads';
 import {
   type WschatMailBox,
@@ -26,9 +32,18 @@ const StyledContainer = styled.div`
   box-sizing: border-box;
   display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: ${themeCssVariables.spacing[3]};
   min-height: 0;
   padding: ${themeCssVariables.spacing[4]};
 `;
+
+const StyledTrashHint = styled.div`
+  color: ${themeCssVariables.font.color.tertiary};
+  font-size: ${themeCssVariables.font.size.sm};
+`;
+
+const WSCHAT_MAIL_DELETE_DIALOG_ID = 'wschat-mail-delete-thread';
 
 type WschatMailListProps = {
   box: WschatMailBox;
@@ -58,10 +73,43 @@ export const WschatMailList = ({
     noSubjectTitle: t({ message: '(no subject)', context: 'wschat.mail' }),
   };
   const { status, loading: statusLoading } = useWschatMailboxStatus();
+  const { retentionDays: retentionInDays } = useWschatMailTrash();
+  const { restoreThreads } = useWschatMailThreadChanges();
+  const { openDialog } = useDialog();
+  const [threadIdToDelete, setThreadIdToDelete] = useState<string | null>(null);
+  const [restoringThreadId, setRestoringThreadId] = useState<string | null>(
+    null,
+  );
+  const isTrash = box === 'TRASH';
+
+  const handleDelete = (messageThreadId: string) => {
+    setThreadIdToDelete(messageThreadId);
+    openDialog(WSCHAT_MAIL_DELETE_DIALOG_ID);
+  };
+
+  const handleRestore = async (messageThreadId: string) => {
+    setRestoringThreadId(messageThreadId);
+
+    try {
+      await restoreThreads([messageThreadId]);
+    } finally {
+      setRestoringThreadId(null);
+    }
+  };
 
   useWschatMailRefresh({ refresh: refreshFirstPage, isPaused: isTyping });
 
-  if (firstQueryLoading || (threads.length === 0 && statusLoading)) {
+  const days = plural(retentionInDays, { one: '# day', other: '# days' });
+  const trashHint = t({
+    message: `Mail stays in the trash for ${days}, then it is deleted for good.`,
+    context: 'wschat.mail',
+  });
+
+  // The mailbox status explains an empty inbox, not an empty trash
+  if (
+    firstQueryLoading ||
+    (threads.length === 0 && statusLoading && !isTrash)
+  ) {
     return <SkeletonLoader />;
   }
 
@@ -92,18 +140,36 @@ export const WschatMailList = ({
     );
   }
 
+  if (threads.length === 0 && isTrash) {
+    return (
+      <EmptyState.Root>
+        <AnimatedPlaceholder type="noDeletedRecord" />
+        <EmptyState.Content>
+          <EmptyState.Title>
+            {t({ message: 'The trash is empty', context: 'wschat.mail' })}
+          </EmptyState.Title>
+          <EmptyState.Description>{trashHint}</EmptyState.Description>
+        </EmptyState.Content>
+      </EmptyState.Root>
+    );
+  }
+
   if (threads.length === 0) {
     return <WschatMailEmptyState status={status} />;
   }
 
   return (
     <StyledContainer>
+      {isTrash && <StyledTrashHint>{trashHint}</StyledTrashHint>}
       <ActivityList isScrollable>
         {threads.map((thread) => (
-          <EmailThreadPreview
+          <WschatMailThreadRow
             key={thread.id}
             thread={toWschatTimelineThread(thread, rowTitles)}
-            divider
+            isInTrash={isTrash}
+            isDisabled={restoringThreadId === thread.id}
+            onDelete={handleDelete}
+            onRestore={handleRestore}
           />
         ))}
         <CustomResolverFetchMoreLoader
@@ -111,6 +177,10 @@ export const WschatMailList = ({
           onLastRowVisible={fetchMoreThreads}
         />
       </ActivityList>
+      <WschatMailDeleteDialog
+        dialogId={WSCHAT_MAIL_DELETE_DIALOG_ID}
+        messageThreadIds={threadIdToDelete === null ? [] : [threadIdToDelete]}
+      />
     </StyledContainer>
   );
 };

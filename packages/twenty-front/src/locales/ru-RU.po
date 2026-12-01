@@ -8208,6 +8208,12 @@ msgstr "Не удалось закрепить это приложение"
 msgid "Could not complete the claim. Please try again."
 msgstr "Не удалось завершить закрепление. Пожалуйста, попробуйте ещё раз."
 
+#. js-lingui-id: FRUImo
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Could not connect to the mailbox. Try again later."
+msgstr "Не удалось подключиться к почтовому ящику. Попробуйте позже."
+
 #. js-lingui-id: VVRHmR
 #: src/modules/settings/security/components/approvedAccessDomains/SettingsSecurityApprovedAccessDomainRowDropdownMenu.tsx
 msgid "Could not delete approved access domain"
@@ -9963,6 +9969,12 @@ msgstr "удалить"
 msgid "Delete"
 msgstr "Удалить"
 
+#. js-lingui-id: Y14++s
+#: src/modules/wschat/components/WschatMailThreadRow.tsx
+msgctxt "wschat.mail"
+msgid "Delete"
+msgstr "Удалить"
+
 #. js-lingui-id: KocE4m
 #: src/modules/inbox/components/NavigationDrawerInboxChannelItem.tsx
 msgid "Delete {channelName}?"
@@ -10110,6 +10122,12 @@ msgstr "Удалить столбец"
 #: src/modules/workflow/workflow-diagram/workflow-edges/components/WorkflowDiagramDefaultEdgeEditable.tsx
 msgid "Delete connection"
 msgstr "Удалить соединение"
+
+#. js-lingui-id: 8hWzp7
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "Delete conversation?"
+msgstr "Удалить переписку?"
 
 #. js-lingui-id: 4xlcyV
 #: src/pages/settings/communications/SettingsWorkspaceCommunicationGroupChannelDetail.tsx
@@ -10358,6 +10376,12 @@ msgstr "Удалено подключений: {successfulCount} из {totalCoun
 #: src/modules/object-record/record-sharing/utils/getRecordShareLabel.ts
 msgid "Deleted member"
 msgstr "Удаленный участник"
+
+#. js-lingui-id: MJFk1p
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Deleted only in the CRM: this mailbox cannot be changed from here."
+msgstr "Удалено только в CRM: этот ящик отсюда не изменить."
 
 #. js-lingui-id: oAhMKF
 #: src/modules/mention/components/MentionRecordChip.tsx
@@ -16168,6 +16192,18 @@ msgstr ""
 msgid "In the list"
 msgstr "В списке"
 
+#. js-lingui-id: Ay3u0h
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "In the mailbox too"
+msgstr "И в почтовом ящике"
+
+#. js-lingui-id: CPipID
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "In the mailbox, the message goes to its own trash too."
+msgstr "В почтовом ящике письмо тоже попадёт в его корзину."
+
 #. js-lingui-id: JtosUX
 #: src/modules/settings/privacy/components/SettingsPrivacySafeguards.tsx
 msgid "In transit and at rest"
@@ -16941,6 +16977,12 @@ msgstr "Изоляция"
 #: src/modules/settings/security/components/sso/SettingsSsoOidcForm.tsx
 msgid "Issuer URI"
 msgstr "URI издателя"
+
+#. js-lingui-id: OqFJuS
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "It goes to the trash and can be restored from there. The trash keeps it for {days}."
+msgstr "Переписка попадёт в корзину, оттуда её можно вернуть. Срок хранения в корзине — {days}."
 
 #. js-lingui-id: Lj7sBL
 #: src/modules/localization/hooks/useLocaleOptions.ts
@@ -18498,6 +18540,12 @@ msgstr "Почтовый аккаунт"
 msgid "Mail is loading…"
 msgstr "Почта загружается…"
 
+#. js-lingui-id: 9aDqto
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "Mail stays in the trash for {days}, then it is deleted for good."
+msgstr "Письма хранятся в корзине {days}, потом удаляются навсегда."
+
 #. js-lingui-id: 6Dd2PM
 #: src/modules/settings/admin-panel/health-status/maintenance-mode/components/SettingsAdminMaintenanceMode.tsx
 msgid "Maintenance"
@@ -19643,6 +19691,12 @@ msgstr "Переместить вверх"
 #: src/modules/auth/sign-in-up/components/internal/SignInUpWorkspaceCreationForm.tsx
 msgid "Move work forward across teams and agents"
 msgstr "Продвигайте работу вперед между командами и агентами"
+
+#. js-lingui-id: 3suaUE
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Moved to the trash"
+msgstr "Перенесено в корзину"
 
 #. js-lingui-id: Qf/mt6
 #: src/modules/log-console/constants/LogConsoleRecordActions.ts
@@ -21574,6 +21628,18 @@ msgstr "Не пусто"
 msgid "Not empty of Address"
 msgstr "Адрес не пуст"
 
+#. js-lingui-id: PUSE2/
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Not everything was deleted"
+msgstr "Не всё удалось удалить"
+
+#. js-lingui-id: BbqsE/
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Not everything was restored"
+msgstr "Не всё удалось восстановить"
+
 #. js-lingui-id: pAtylB
 #: src/modules/object-record/record-field/ui/form-types/components/VariableChip.tsx
 msgid "Not Found"
@@ -22163,6 +22229,12 @@ msgstr "только в {monthName}"
 #: src/utils/cron-to-human/descriptors/getMonthsDescription.ts
 msgid "only in {remainingMonths} and {0}"
 msgstr "только в {remainingMonths} и {0}"
+
+#. js-lingui-id: C2q7xz
+#: src/modules/wschat/components/WschatMailDeleteDialog.tsx
+msgctxt "wschat.mail"
+msgid "Only in CRM"
+msgstr "Только в CRM"
 
 #. js-lingui-id: C+E8P0
 #: src/modules/front-components/media-session/components/FrontComponentMediaPermissionModal.tsx
@@ -25592,6 +25664,12 @@ msgstr "восстановить"
 msgid "Restore"
 msgstr "Восстановить"
 
+#. js-lingui-id: hDBIoh
+#: src/modules/wschat/components/WschatMailThreadRow.tsx
+msgctxt "wschat.mail"
+msgid "Restore"
+msgstr "Восстановить"
+
 #. js-lingui-id: 8KyDbM
 #: src/modules/command-menu-item/engine-command/record/components/RestoreRecordsCommand.tsx
 msgid "Restore {objectLabel}"
@@ -25607,10 +25685,28 @@ msgstr "Восстановить настройки типа действия, �
 msgid "Restored"
 msgstr "Восстановлено"
 
+#. js-lingui-id: GXbVyR
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored"
+msgstr "Восстановлено"
+
 #. js-lingui-id: fkvsIG
 #: src/modules/log-console/constants/LogConsoleRecordActions.ts
 msgid "Restored from trash"
 msgstr "Восстановлено из корзины"
+
+#. js-lingui-id: 7IuIzq
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored in the CRM; the message is no longer in the mailbox."
+msgstr "Восстановлено в CRM, но в почтовом ящике письма уже нет."
+
+#. js-lingui-id: WVkd82
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Restored only in the CRM: take the message out of the trash in your mail app."
+msgstr "Восстановлено только в CRM: верните письмо из корзины в самой почте."
 
 #. js-lingui-id: rNDhLF
 #: src/modules/side-panel/pages/share-record/components/SidePanelShareRecordGeneralAccessItem.tsx
@@ -29991,6 +30087,18 @@ msgstr "Иконка запуска вашего рабочего процесс
 msgid "The mail server certificate is invalid"
 msgstr "Сертификат почтового сервера недействителен"
 
+#. js-lingui-id: bDC4OD
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The mail server refused to move the message."
+msgstr "Почтовый сервер не дал переместить письмо."
+
+#. js-lingui-id: JVPwvb
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The mailbox has no trash folder."
+msgstr "В почтовом ящике не нашлась корзина."
+
 #. js-lingui-id: OpK2Nq
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
 msgid "The marketplace could not be loaded. Check your connection and try again."
@@ -30005,6 +30113,12 @@ msgstr "Не удалось загрузить серверы MCP, поэтом�
 #: src/modules/settings/roles/role-settings/components/SettingsRoleSettings.tsx
 msgid "The Member role cannot be deleted"
 msgstr "Роль «Участник» нельзя удалить"
+
+#. js-lingui-id: 4G/0xA
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "The message is no longer where it was in the mailbox. You can delete it only in the CRM."
+msgstr "Письмо в почтовом ящике уже не на прежнем месте. Его можно удалить только в CRM."
 
 #. js-lingui-id: JNopdb
 #: src/modules/page-layout/widgets/email-thread/components/MessageThreadWidget.tsx
@@ -30164,6 +30278,12 @@ msgstr "Срок действия расшифровки истек до ее и
 #: src/modules/page-layout/widgets/call-recording/utils/getCallRecordingStatusDisplayConfiguration.ts
 msgid "The transcript is being prepared…"
 msgstr "Расшифровка подготавливается…"
+
+#. js-lingui-id: mXAi2K
+#: src/modules/wschat/components/WschatMailList.tsx
+msgctxt "wschat.mail"
+msgid "The trash is empty"
+msgstr "Корзина пуста"
 
 #. js-lingui-id: qMTT4Z
 #: src/modules/settings/billing/components/SettingsBillingLimitForm.tsx
@@ -30523,6 +30643,12 @@ msgstr "Это подключение не существует или недо�
 msgid "This conversation is no longer available."
 msgstr "Этот диалог больше недоступен."
 
+#. js-lingui-id: 2gnqdV
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "This conversation is not in your mailboxes"
+msgstr "В ваших ящиках этой переписки нет"
+
 #. js-lingui-id: 5VD/sC
 #: src/modules/settings/domains/components/SettingPublicDomain.tsx
 msgid "This custom domain does not exist or does not belong to this application."
@@ -30598,6 +30724,12 @@ msgstr "Это текущий ключ подписи. Его отзыв сде�
 #: src/modules/workflow/workflow-steps/workflow-actions/http-request-action/components/KeyValuePairInput.tsx
 msgid "This key should be set through body input"
 msgstr "Этот ключ следует задавать через ввод тела"
+
+#. js-lingui-id: EG4VCn
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "This mailbox cannot be changed from here. You can delete it only in the CRM."
+msgstr "Этот ящик отсюда изменить нельзя. Переписку можно удалить только в CRM."
 
 #. js-lingui-id: 3Xb+Zj
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceBillingArrangementModal.tsx
@@ -31373,6 +31505,12 @@ msgstr "Перевести или переименовать?"
 #: src/pages/settings/data-model/SettingsObjectTranslations.tsx
 msgid "Translations"
 msgstr "Переводы"
+
+#. js-lingui-id: JZ+5kg
+#: src/modules/wschat/components/WschatMailPage.tsx
+msgctxt "wschat.mail"
+msgid "Trash"
+msgstr "Корзина"
 
 #. js-lingui-id: R3UKip
 #: src/modules/inbox/components/NavigationDrawerInboxTriageSection.tsx
