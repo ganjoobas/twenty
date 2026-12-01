@@ -23,6 +23,15 @@ describe('useWschatMailSearch', () => {
     expect(result.current.isTyping).toBe(false);
   });
 
+  it('should send no more than the server accepts', () => {
+    const { result } = renderHook(() => useWschatMailSearch());
+
+    act(() => result.current.setInputValue('a'.repeat(250)));
+    act(() => jest.advanceTimersByTime(WSCHAT_MAIL_SEARCH_DEBOUNCE_MS));
+
+    expect(result.current.search).toHaveLength(200);
+  });
+
   it('should go back to the plain list once cleared', () => {
     const { result } = renderHook(() => useWschatMailSearch());
 

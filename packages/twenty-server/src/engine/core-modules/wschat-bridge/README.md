@@ -1063,7 +1063,9 @@ Server: `my-mail-trash.resolver.ts`, `services/my-mail-threads-{delete,restore}.
   no connection: FAILED, the link stays in the trash.
 - One thread that fails (a database write included) is answered FAILED and
   the others go on; at most `TIMELINE_THREADS_MAX_PAGE_SIZE` (50) threads per
-  call.
+  call. The page sends a larger selection in batches of 50, one after
+  another; a batch that fails stops the rest, what was done is reported as
+  usual and a second message says not everything was processed.
 - Writes: chunks of at most 100 rows, every one also bound to the own
   mailboxes; labels and ids are bookkeeping writes without record events,
   soft delete / restore / destroy go through the repository like the records
@@ -1222,6 +1224,166 @@ highest one imported, so an old-dated message with a higher UID is never
 imported later and an empty window does not make every cycle a first sync.
 0 or unset imports the whole history, as upstream
 (`imap-sync.service.ts`, `utils/get-imap-first-sync-since-date.util.ts`).
+
+### Mail translator
+
+WSChat translates, with the same translator as its chats, paid from the
+company's AI balance; the CRM only asks. Server:
+`core-modules/messaging/my-mail-translator.resolver.ts`,
+`services/my-mail-translation.service.ts`, `services/wschat-translator-client.service.ts`,
+`utils/{clean-text-for-translation,split-text-for-translation,translate-long-text,find-own-message}.util.ts`.
+Same guard as the rest of «Почта»: the person's own session only. Arguments
+are checked by `ResolverValidationPipe` (nothing validates globally; the list
+and trash resolvers of «Почта» carry it too): `to` is two lowercase letters,
+a draft at most 200 000 characters, its subject 2000.
+
+```graphql
+getMyMailTranslator: MyMailTranslator!
+#   enabled, reason (WSChat's phrase, not shown), viewerLanguage, suggestedLanguages: [String!]!
+#   (WSChat's clientLanguages without viewerLanguage), languages: [{ code, name }]
+translateMyMailMessage(messageId: UUID!, to: String!, onlyStored: Boolean): MyMailTranslation
+translateMyMailDraft(text: String!, subject: String, to: String!): MyMailTranslation!
+# MyMailTranslation: language (of the original), to, text, subject, truncated, same
+#   (text or subject null: already in `to` or absent, the page shows the original)
+```
+
+- WSChat side, `WSCHAT_AI_BASE_URL` and `WSCHAT_AI_API_KEY`: the base and key
+  the AI catalogue uses, read as plain environment variables (neither is a
+  declared config variable, which is what the catalogue's `{{…}}` falls back
+  to). Either missing: no request at all, the translator is off. Every
+  request carries `Authorization: Bearer <key>`, `X-WSChat-Workspace-Id` and
+  `X-WSChat-Member-Email` (the signed-in user's address); the address is never
+  taken from the page and nothing is followed on a redirect.
+  - `GET {base}/translator` (10 s) → `enabled`, `reason`, `viewerLanguage`,
+    `clientLanguages`, `catalog`. No answer, not 200 or not an object: off.
+    Kept in the app cache 60 s per workspace and member (`module:messaging`,
+    `wschat-mail-translator:<workspace>:<userWorkspace>`); the page asks once
+    per load (Apollo cache-first). `enabled=false`: no buttons, `reason` is not
+    shown.
+  - `POST {base}/translate` (30 s per part, aborted at once when the operation
+    stops) `{ text ≤ 4000, to }` →
+    `{ language, to, translation }`, `translation` empty (or blank, taken the
+    same way) when already in `to`.
+    A 4xx with a `message` is a refusal shown to the person as it came
+    (GraphQL `BAD_USER_INPUT`, `extensions.subCode = WSCHAT_TRANSLATOR_REFUSED`,
+    the phrase in the error's `message`). The gateway's own 401/403/404 come
+    OpenAI-shaped without `message`: the person reads «Не удалось перевести.»,
+    the log gets the status and code only. A 200 that is not an object with a
+    string `translation` is a failure; its body goes nowhere.
+- Phrases: WSChat's refusals are its own Russian text, passed on as they are.
+  The CRM's one, «Перевод занял слишком много времени — попробуйте ещё раз.»,
+  is a Russian constant next to them (`my-mail-translator.constants.ts`), sent
+  the same way. The page's own words (buttons, «Не удалось перевести.», no
+  connection) are Lingui strings of the front; other server errors keep
+  upstream's `userFriendlyMessage` descriptors, translated per user locale.
+- Text: the raw text is cut at 120 000 characters first (a stored subject at
+  2000, a draft's limit), never inside a surrogate pair; then the server
+  cleans a copy, defusing exactly what WSChat's `app/Rules/PlainText.php`
+  refuses (control characters but line breaks and tabs; invisible ones such
+  as zero-width and bidi marks, plus soft hyphen; `data:<type>;base64,…`;
+  runs of 120+ base64 characters outside `http(s)://` links in any case; `<`
+  before `script`, `iframe`, `object`, `embed`, `img`, `svg` after any
+  whitespace, line breaks included, turned into `‹`), folds blank lines and
+  drops any lone half of a surrogate pair (PHP reads no JSON with one). Every
+  pattern is linear; a test checks PlainText's own patterns on the result. Only that copy is translated. Nothing left:
+  `same` without asking. The ceiling is 30 000 cleaned characters: beyond it
+  (or past the raw cut) the beginning is translated, up to the last paragraph
+  end in the second half of the ceiling, else a line end, else a sentence
+  end, else a hard cut, and `truncated` says so.
+- Parts of at most 2000 characters, cut at paragraphs, then lines, then
+  sentences, a hard cut last (never inside a surrogate pair, a pair is taken
+  whole even under a limit of one), neighbours packed back together; each part
+  keeps the separator that followed it, so the joined result has the original
+  layout. Subject and text share one pool: at most 3 requests at once per
+  operation, order kept. A part without a letter is not sent; an empty
+  `translation` keeps the part as it is. A part of 200+ characters refused with
+  422 `translation_failed` is tried once more in pieces of half its length
+  (pieces without a letter are not sent); any other refusal (a field validation
+  422 without `code`, 402, 403), a shorter part or a second failure refuses the
+  whole text, and from the first refusal no further part is sent and those
+  already sent are aborted (the first error stays the answer). The whole
+  operation has 50 s (nginx in front waits 60): then it is refused with the
+  CRM's phrase above, nothing more is sent and running requests are aborted. `language`: of the first part
+  WSChat named.
+- `translateMyMailMessage`: the message must have a link in one of the
+  caller's own mailboxes (as the list picks them; a link in «Корзина» counts,
+  such mail can still be read), living message and thread; otherwise `null`.
+  Text and subject are read from `message`, never taken from the page. A
+  finished translation is kept in the app cache 30 days
+  (`wschat-mail-translation:<workspace>:<message>:<to>`; only what was
+  translated, the rest null; nothing at all when nothing went to WSChat) and
+  served from there without WSChat, but only after the
+  own-mailbox check; `onlyStored` never asks WSChat (`null` when nothing is
+  stored). A refused or failed translation is not stored. With `onlyStored`
+  false, `null` means only "not an own message"; every other outcome is an
+  error.
+- `translateMyMailDraft`: what is being written, nothing stored.
+- Logs carry lengths, statuses, codes and ids, never text.
+- Page, reading (`WschatMailTranslate` in place of the open message's body in
+  `EmailThreadMessage.tsx`): «Перевести → <reader's language>» and a menu of
+  every language (no menu without a list; a language missing from the list is
+  named by its code); the result replaces the body («Тема: …» first when the
+  subject changed), with «Показать оригинал» / «Показать перевод». Not shown
+  when the translator is off, the message has no word (three letters in a row
+  outside links and addresses, after the same cleaning; a message without text
+  has none) or reads by its letters as the reader's language (WSChat's own rule
+  for ru, ky, kk, en). The translation and the running request are kept for the
+  tab per message, and so is having asked for the stored one: collapsing a
+  message while it is translated does not let a second request go. The browser keeps `wschat.mail.translatedMessages` in
+  `localStorage`: message id → language, the newest 300; opening such a
+  message asks `onlyStored` and shows the stored translation at once, unless
+  the person already has one or is asking for one; nothing stored any more
+  removes the entry. Any other message costs no request on opening. A message
+  outside the viewer's own mailboxes (a colleague's shared mail on a record
+  page; `translateMyMailMessage` answers `null`) is translated as shown,
+  through `translateMyMailDraft` with its text and subject: kept for the tab
+  only, not on the server nor in `localStorage`. The person sees that text
+  anyway. A restricted message has no panel (upstream shows «Not shared»
+  instead of the body). The original language of every translation is kept
+  per thread for the tab.
+- Page, writing (`WschatMailTranslateBar` over the body in
+  `EmailComposerFields.tsx`, reply and new message alike): «→ <language>» for
+  the original language of the last message of this thread translated in the
+  tab (highlighted; a new message has none), then `suggestedLanguages`, then
+  «Другой язык». A reply is the thread composer (`EmailThreadComposer` passes
+  `threadId`); elsewhere, as a fallback, a subject matching `^\s*(re|fwd?)\s*:`
+  in any case. A reply keeps its subject; a new message's subject is
+  translated too.
+  - The body (TipTap JSON) goes as plain text: blocks apart by an empty line,
+    lists as lines, a link as «text (address)» (just the address when it is
+    the text). Top-level blocks that are not text (picture, file, HTML block,
+    divider, table…) are not translated and come back unchanged after the
+    translated paragraphs, in their order. An insert without text inside a
+    paragraph (variable, mention) stops it: «В тексте есть вставки, которые
+    перевод не сохранит. Уберите их или переведите текст до вставки.» The
+    translation becomes paragraphs of the editor's own document (an empty line
+    starts one, a line break stays inside one).
+  - The own text (the first document before any translation, its subject, the
+    translation put in last, its language) lives inside the reply's own draft
+    record, `EmailComposerDraft.wschatMailOriginal` under upstream's draft key
+    (`EmailThreadComposer` passes it): every upstream update spreads the
+    draft, the send mutation takes named fields only, send and cancel set the
+    whole record to `null`, so the own text lives and goes exactly with the
+    draft. Without a draft key (a draft from the server, a new message) it is
+    kept in the panel only. «Перевод · <language>» and «Вернуть мой текст»
+    stay until the text is restored, sent or dropped, after the person's edits
+    and after a later failure, `same` or `truncated` too (those get a line of
+    their own). Restoring always gives back the first own text, and the subject
+    only when it is still the translated one. Another language translates from
+    the own text again, unless the body (or the subject) was edited after the
+    translation went in; the first own text is kept either way.
+  - The text goes at most at the mutation's 200 000 characters and the
+    subject at 2000; a cut one is handled as `truncated` (body left alone).
+    A subject the person changed while the translation was on its way stays
+    his; the body is still put in if it did not change.
+  - A link split by formatting is one link with its address once. A text
+    already in the language with a translated subject changes the subject
+    only; an empty translation is a failure and leaves the body alone.
+  - An answer is put in only if the panel is still open and the body is what
+    was sent; otherwise nothing changes, and an open panel says «Текст
+    изменился, пока шёл перевод — нажмите ещё раз.» A message sent meanwhile is
+    never brought back. `truncated`: the body is left alone and the page says
+    the text is too long.
 
 ## Sample action workflows
 

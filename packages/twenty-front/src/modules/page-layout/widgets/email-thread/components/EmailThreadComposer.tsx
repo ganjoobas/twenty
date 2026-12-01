@@ -11,6 +11,7 @@ import { EmailThreadComposerCommandMenuItemsEffect } from '@/page-layout/widgets
 import { SIDE_PANEL_FOCUS_ID } from '@/side-panel/constants/SidePanelFocusId';
 import { useOpenRecordInSidePanel } from '@/side-panel/hooks/useOpenRecordInSidePanel';
 import { useHotkeysOnFocusedElement } from '@/ui/utilities/hotkey/hooks/useHotkeysOnFocusedElement';
+import { useTargetRecord } from '@/ui/layout/contexts/useTargetRecord';
 import { StandardObjectNameSingular } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import {
@@ -54,6 +55,7 @@ export const EmailThreadComposer = ({
 }: EmailThreadComposerProps) => {
   const { t } = useLingui();
   const { openRecordInSidePanel } = useOpenRecordInSidePanel();
+  const targetRecord = useTargetRecord();
 
   const handleReplySent = useCallback(
     (messageThreadId: string | null) => {
@@ -186,6 +188,7 @@ export const EmailThreadComposer = ({
           <EmailComposerFields
             composerState={composerState}
             appSender={appReplyTarget}
+            wschatReplyContext={{ threadId: targetRecord.id, draftKey }}
             onAttachFiles={
               isInSidePanel || !canAttachFiles
                 ? undefined

@@ -1,4 +1,4 @@
-import { UseFilters, UseGuards } from '@nestjs/common';
+import { UseFilters, UseGuards, UsePipes } from '@nestjs/common';
 import { Args, ArgsType, Field, Mutation, Query } from '@nestjs/graphql';
 
 import { ArrayMaxSize } from 'class-validator';
@@ -7,6 +7,7 @@ import { ConnectedAccountProvider } from 'twenty-shared/types';
 import { CoreResolver } from 'src/engine/api/graphql/graphql-config/decorators/core-resolver.decorator';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { TIMELINE_THREADS_MAX_PAGE_SIZE } from 'src/engine/core-modules/messaging/constants/messaging.constants';
 import { OWN_USER_SESSION_ACCESS_POLICY } from 'src/engine/core-modules/messaging/constants/own-user-session-access-policy.constant';
 import { MyMailThreadChangeDTO } from 'src/engine/core-modules/messaging/dtos/my-mail-thread-change.dto';
@@ -39,6 +40,7 @@ class DeleteMyMailThreadsArgs extends RestoreMyMailThreadsArgs {
 // «Удалить» and «Корзина» of «Почта» (bridge README, "Mail"); only the caller's own mailboxes are touched
 @CoreResolver(() => MyMailThreadChangeDTO)
 @UseFilters(AuthGraphqlApiExceptionFilter)
+@UsePipes(ResolverValidationPipe)
 @UseGuards(
   AccessPolicyGuard(OWN_USER_SESSION_ACCESS_POLICY),
   CustomPermissionGuard,

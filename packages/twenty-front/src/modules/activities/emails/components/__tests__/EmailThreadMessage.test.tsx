@@ -8,6 +8,13 @@ import { EmailThreadMessage } from '@/activities/emails/components/EmailThreadMe
 import { type EmailThreadMessageParticipant } from '@/activities/emails/types/EmailThreadMessageParticipant';
 import { type EmailThreadMessageWithSender } from '@/activities/emails/types/EmailThreadMessageWithSender';
 
+// WSChat fork: the translator over the body needs the server; the body itself is what is tested here
+jest.mock('@/wschat/components/WschatMailTranslate', () => ({
+  WschatMailTranslate: ({ message }: { message: { text: string } }) => (
+    <div>{message.text}</div>
+  ),
+}));
+
 const SENDER = {
   id: 'sender-id',
   role: MessageParticipantRole.FROM,

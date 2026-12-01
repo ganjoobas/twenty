@@ -214,6 +214,27 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
     README, "Deleted in the mail app"): new `modules/messaging/wschat-mail-trash-mirror`,
     queued from our `enqueue-wschat-mail-categories.util.ts` and imported by our
     `WschatMailCategoriesModule`; no further upstream edit;
+  - the translator (bridge README, "Mail translator"): WSChat translates over
+    HTTP; new code in `core-modules/messaging` (`my-mail-translator.resolver.ts`,
+    `services/my-mail-translation.service.ts`, `services/wschat-translator-client.service.ts`,
+    `utils/*translation*`, `utils/find-own-message.util.ts`) and front
+    `modules/wschat` (`WschatMailTranslate*`, states and utils of the translator). Upstream edits:
+    `timeline-messaging.module.ts` registers the resolver and two services;
+    `activities/emails/components/EmailThreadMessage.tsx` renders our
+    `WschatMailTranslate` (which draws `EmailThreadMessageBody` itself) in place of
+    the open message's body (one import swapped, one line);
+    `activities/emails/components/EmailComposerFields.tsx` adds
+    `WschatMailTranslateBar` over the body field (two imports, the element) and
+    an optional prop `wschatReplyContext` it passes on (two lines);
+    `page-layout/widgets/email-thread/components/EmailThreadComposer.tsx` passes
+    `{ threadId, draftKey }` as `wschatReplyContext` (`useTargetRecord`: one
+    import, two lines), so the bar knows a reply, its thread's language and
+    its draft; `activities/emails/types/EmailComposerDraft.ts`: optional
+    `wschatMailOriginal` (one import, one line), the own text kept inside the
+    reply draft so it lives and goes exactly with it;
+    `activities/emails/components/__tests__/EmailThreadMessage.test.tsx` mocks
+    that component (it needs the server); front `ru-RU.po`, `en.po` and both
+    compiled catalogs: only its 16 strings added;
 - `.github/workflows/wschat-check.yml`: typecheck, unit tests and lint for the
   bridge module and the front changes on every push to a `wschat/**` branch
   (the image build itself does not typecheck).

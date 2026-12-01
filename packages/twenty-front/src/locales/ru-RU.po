@@ -8352,6 +8352,12 @@ msgstr "Не удалось синхронизировать каталог"
 msgid "Could not transfer the Organization key. Please contact support."
 msgstr "Не удалось перенести ключ «Организация». Обратитесь в службу поддержки."
 
+#. js-lingui-id: Lt1LVi
+#: src/modules/wschat/hooks/useWschatMailTranslationFailureText.ts
+msgctxt "wschat.mail"
+msgid "Could not translate."
+msgstr "Не удалось перевести."
+
 #. js-lingui-id: xsKD3e
 #: src/pages/settings/enterprise/SettingsEnterprise.tsx
 msgid "Could not update the instance type"
@@ -20662,6 +20668,12 @@ msgstr "Без условия"
 msgid "No config variables match your current filters. Try adjusting your filters or search criteria."
 msgstr "Ни одна конфигурационная переменная не соответствует вашим текущим фильтрам. Попробуйте изменить фильтры или критерии поиска."
 
+#. js-lingui-id: /W1Zgl
+#: src/modules/wschat/hooks/useWschatMailTranslationFailureText.ts
+msgctxt "wschat.mail"
+msgid "No connection to the server, the translation failed."
+msgstr "Нет связи с сервером — перевод не получился."
+
 #. js-lingui-id: zsslJv
 #: src/modules/activities/emails/components/CampaignSentPreview.tsx
 msgid "No content"
@@ -21584,6 +21596,12 @@ msgstr "Норвежский"
 #: src/modules/spreadsheet-import/steps/components/MatchColumnsStep/MatchColumnsStep.tsx
 msgid "Not all columns matched"
 msgstr "Не все столбцы совпадают"
+
+#. js-lingui-id: +09yES
+#: src/modules/wschat/hooks/useWschatMailThreadChanges.ts
+msgctxt "wschat.mail"
+msgid "Not all messages were processed. Try again."
+msgstr "Не все письма обработаны — попробуйте ещё раз."
 
 #. js-lingui-id: OJx3wK
 #: src/modules/ai-chat/components/AiModelTierInformationButton.tsx
@@ -22761,6 +22779,14 @@ msgstr "Другие клиенты"
 #: src/pages/settings/ai/components/SettingsAiBehaviorSection.tsx
 msgid "Other inbox conversations"
 msgstr "Другие разговоры во входящих"
+
+#. js-lingui-id: 1LmLW9
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+#: src/modules/wschat/components/WschatMailTranslateLanguageMenu.tsx
+msgctxt "wschat.mail"
+msgid "Other language"
+msgstr "Другой язык"
 
 #. js-lingui-id: ggOXu2
 #: src/modules/settings/data-model/objects/components/SettingsDataModelObjectSummary.tsx
@@ -25675,6 +25701,12 @@ msgstr "Восстановить"
 msgid "Restore {objectLabel}"
 msgstr "Восстановить: {objectLabel}"
 
+#. js-lingui-id: UQUrK3
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "Restore my text"
+msgstr "Вернуть мой текст"
+
 #. js-lingui-id: ZkHcxG
 #: src/pages/settings/applications/tabs/SettingsApplicationTimelineActivityTypeSettingsTab.tsx
 msgid "Restore the activity type settings defined by the application"
@@ -28151,6 +28183,12 @@ msgstr "Показывать на"
 msgid "Show only rows with errors"
 msgstr "Показать только строки с ошибками"
 
+#. js-lingui-id: REJFDo
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "Show original"
+msgstr "Показать оригинал"
+
 #. js-lingui-id: KefbEP
 #: src/modules/settings/admin-panel/constants/SettingsAdminFeatureFlagMetadata.ts
 msgid "Show sidebar tabs and sections."
@@ -28181,6 +28219,12 @@ msgstr "Показывать этот тип действия на времен�
 #: src/modules/settings/data-model/object-details/components/tabs/SettingsObjectSearchSection.tsx
 msgid "Show this object's records in the command menu ({0})."
 msgstr "Показывать записи этого объекта в командном меню ({0})."
+
+#. js-lingui-id: djaHkF
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "Show translation"
+msgstr "Показать перевод"
 
 #. js-lingui-id: h9ze7D
 #: src/pages/settings/applications/tabs/SettingsApplicationsAvailableTab.tsx
@@ -29216,6 +29260,12 @@ msgstr "подзаголовок"
 msgid "Subject"
 msgstr "Тема"
 
+#. js-lingui-id: NkBiqa
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "Subject"
+msgstr "Тема"
+
 #. js-lingui-id: 97eDN2
 #: src/modules/settings/accounts/components/SettingsAccountsMessageVisibilityCard.tsx
 msgid "Subject and metadata"
@@ -30242,6 +30292,24 @@ msgstr "Общий адрес электронной почты, который 
 msgid "The start of the unit containing the date, in UTC. Weeks start on Monday."
 msgstr "Начало единицы, содержащей дату, в UTC. Недели начинаются в понедельник."
 
+#. js-lingui-id: 1CxYxP
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "The text changed while it was being translated, press again."
+msgstr "Текст изменился, пока шёл перевод — нажмите ещё раз."
+
+#. js-lingui-id: bAzhQ1
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "The text has inserts the translation would not keep. Remove them or translate the text before the insert."
+msgstr "В тексте есть вставки, которые перевод не сохранит. Уберите их или переведите текст до вставки."
+
+#. js-lingui-id: mV63vq
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "The text is long, only its beginning was translated."
+msgstr "Текст длинный — переведено начало."
+
 #. js-lingui-id: V27DQk
 #: src/modules/workflow/workflow-steps/workflow-actions/mcp-tool-action/utils/resolveMcpToolTestArgumentsOrThrow.ts
 msgid "The tool arguments must resolve to an object"
@@ -30746,6 +30814,18 @@ msgstr "Эта встреча не была записана."
 msgid "This member hasn't set up two-factor authentication."
 msgstr "Этот участник не настроил двухфакторную аутентификацию."
 
+#. js-lingui-id: kaXvBh
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "This message is already in this language ({language})."
+msgstr "Письмо уже на этом языке ({language})."
+
+#. js-lingui-id: x8nONF
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "This message is long, only its beginning was translated."
+msgstr "Письмо длинное — переведено начало."
+
 #. js-lingui-id: Wuvfgw
 #: src/pages/settings/admin-panel/SettingsAdminAiProviderDetail.tsx
 msgid "This model will be removed from the provider. You can re-add it later."
@@ -30916,6 +30996,12 @@ msgstr "Этот поддомен зарезервирован"
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceCreditGrantsTable.tsx
 msgid "This takes {0} credits back off this workspace straight away. Revoking cannot be undone."
 msgstr "Это немедленно спишет {0} кредитов с этого рабочего пространства. Отзыв невозможно отменить."
+
+#. js-lingui-id: XnJsyg
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "This text is already in this language ({language})."
+msgstr "Текст уже на этом языке ({language})."
 
 #. js-lingui-id: Q0Ii+3
 #: src/modules/workflow/workflow-steps/workflow-actions/mcp-tool-action/components/WorkflowEditActionMcpTool.tsx
@@ -31493,10 +31579,30 @@ msgstr "Передача прав владения"
 msgid "Transferring..."
 msgstr "Перенос..."
 
+#. js-lingui-id: 5fWn26
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+msgctxt "wschat.mail"
+msgid "Translate → {language}"
+msgstr "Перевести → {language}"
+
 #. js-lingui-id: 0DTqrp
 #: src/modules/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm.tsx
 msgid "Translate or rename?"
 msgstr "Перевести или переименовать?"
+
+#. js-lingui-id: ksRk2a
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "Translating…"
+msgstr "Переводим…"
+
+#. js-lingui-id: 5pX4HZ
+#: src/modules/wschat/components/WschatMailTranslate.tsx
+#: src/modules/wschat/components/WschatMailTranslateBar.tsx
+msgctxt "wschat.mail"
+msgid "Translation"
+msgstr "Перевод"
 
 #. js-lingui-id: kAy5R9
 #: src/modules/settings/applications/constants/ApplicationContentTypeConfigs.ts

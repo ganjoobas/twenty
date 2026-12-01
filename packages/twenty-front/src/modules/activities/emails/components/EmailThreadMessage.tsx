@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
 import { EmailThreadMessageAttachments } from '@/activities/emails/components/EmailThreadMessageAttachments';
-import { EmailThreadMessageBody } from '@/activities/emails/components/EmailThreadMessageBody';
 import { EmailThreadMessageBodyPreview } from '@/activities/emails/components/EmailThreadMessageBodyPreview';
 import { EmailThreadMessageLayout } from '@/activities/emails/components/EmailThreadMessageLayout';
 import { EmailThreadMessageReceivers } from '@/activities/emails/components/EmailThreadMessageReceivers';
 import { EmailThreadMessageSender } from '@/activities/emails/components/EmailThreadMessageSender';
 import { EmailThreadNotShared } from '@/activities/emails/components/EmailThreadNotShared';
 import { type EmailThreadMessageWithSender } from '@/activities/emails/types/EmailThreadMessageWithSender';
+import { WschatMailTranslate } from '@/wschat/components/WschatMailTranslate';
 import { MessageParticipantRole } from 'twenty-shared/types';
 import { isFieldValueRestricted, isNonEmptyArray } from 'twenty-shared/utils';
 import { MessageChannelVisibility } from '~/generated/graphql';
@@ -88,7 +88,7 @@ export const EmailThreadMessage = ({
         <EmailThreadMessageBodyPreview body={message.text} />
       ) : (
         <>
-          <EmailThreadMessageBody body={message.text} isDisplayed />
+          <WschatMailTranslate message={message} />
           {hasAttachments && (
             <EmailThreadMessageAttachments files={attachmentFiles} />
           )}

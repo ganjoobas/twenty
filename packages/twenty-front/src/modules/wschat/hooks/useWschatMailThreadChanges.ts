@@ -20,6 +20,15 @@ import { summarizeWschatMailChanges } from '@/wschat/utils/summarizeWschatMailCh
 
 type WschatMailChangeKind = 'delete' | 'restore';
 
+// What the batches that went through changed, and what stopped the rest (null: nothing)
+type WschatMailBatchesOutcome = {
+  changes: WschatMailThreadChange[];
+  error: unknown;
+};
+
+// TIMELINE_THREADS_MAX_PAGE_SIZE of the server
+const WSCHAT_MAIL_THREAD_CHANGES_BATCH_SIZE = 50;
+
 // Resolves with whether every thread was changed; the toast tells the person the details
 export const useWschatMailThreadChanges = () => {
   const { t } = useLingui();
@@ -144,50 +153,105 @@ export const useWschatMailThreadChanges = () => {
     return summary.kind === 'done' || summary.kind === 'crmOnly';
   };
 
+  // A batch that fails after others went through: what was done is reported as usual, and
+  // the person is told the rest was not
   const run = async (
     kind: WschatMailChangeKind,
-    request: () => Promise<WschatMailThreadChange[] | undefined>,
+    request: () => Promise<WschatMailBatchesOutcome>,
   ): Promise<boolean> => {
+    const { changes, error } = await request();
+
     try {
-      const changes = await request();
-
-      return showSummary(kind, changes ?? []);
-    } catch (error) {
-      const toastOptions = getToastOptionsFromError({ error });
-
-      if (isDefined(toastOptions)) {
-        enqueueToast({ ...toastOptions, status: 'error' });
+      if (!isDefined(error)) {
+        return showSummary(kind, changes);
       }
 
-      return false;
+      if (changes.length === 0) {
+        const toastOptions = getToastOptionsFromError({ error });
+
+        if (isDefined(toastOptions)) {
+          enqueueToast({ ...toastOptions, status: 'error' });
+        }
+
+        return false;
+      }
+
+      const isChanged = showSummary(kind, changes);
+
+      enqueueToast({
+        status: 'error',
+        children: t({
+          message: 'Not all messages were processed. Try again.',
+          context: 'wschat.mail',
+        }),
+      });
+
+      return isChanged;
     } finally {
       dispatchBrowserEvent(WSCHAT_MAIL_CHANGED_BROWSER_EVENT_NAME);
     }
   };
 
-  const deleteThreads = (messageThreadIds: string[], alsoInMailbox: boolean) =>
-    run('delete', async () => {
-      const { data } =
-        await apolloCoreClient.mutate<WschatDeleteMyMailThreadsMutationResult>({
-          mutation: DELETE_MY_MAIL_THREADS,
-          variables: { messageThreadIds, alsoInMailbox },
-        });
+  // The server takes at most one page of threads per call; a selection can be larger
+  const changeInBatches = async (
+    messageThreadIds: string[],
+    changeBatch: (
+      batch: string[],
+    ) => Promise<WschatMailThreadChange[] | undefined>,
+  ): Promise<WschatMailBatchesOutcome> => {
+    const changes: WschatMailThreadChange[] = [];
 
-      return data?.deleteMyMailThreads;
-    });
+    try {
+      for (
+        let start = 0;
+        start < messageThreadIds.length;
+        start += WSCHAT_MAIL_THREAD_CHANGES_BATCH_SIZE
+      ) {
+        changes.push(
+          ...((await changeBatch(
+            messageThreadIds.slice(
+              start,
+              start + WSCHAT_MAIL_THREAD_CHANGES_BATCH_SIZE,
+            ),
+          )) ?? []),
+        );
+      }
+    } catch (error) {
+      return { changes, error };
+    }
+
+    return { changes, error: null };
+  };
+
+  const deleteThreads = (messageThreadIds: string[], alsoInMailbox: boolean) =>
+    run('delete', () =>
+      changeInBatches(messageThreadIds, async (batch) => {
+        const { data } =
+          await apolloCoreClient.mutate<WschatDeleteMyMailThreadsMutationResult>(
+            {
+              mutation: DELETE_MY_MAIL_THREADS,
+              variables: { messageThreadIds: batch, alsoInMailbox },
+            },
+          );
+
+        return data?.deleteMyMailThreads;
+      }),
+    );
 
   const restoreThreads = (messageThreadIds: string[]) =>
-    run('restore', async () => {
-      const { data } =
-        await apolloCoreClient.mutate<WschatRestoreMyMailThreadsMutationResult>(
-          {
-            mutation: RESTORE_MY_MAIL_THREADS,
-            variables: { messageThreadIds },
-          },
-        );
+    run('restore', () =>
+      changeInBatches(messageThreadIds, async (batch) => {
+        const { data } =
+          await apolloCoreClient.mutate<WschatRestoreMyMailThreadsMutationResult>(
+            {
+              mutation: RESTORE_MY_MAIL_THREADS,
+              variables: { messageThreadIds: batch },
+            },
+          );
 
-      return data?.restoreMyMailThreads;
-    });
+        return data?.restoreMyMailThreads;
+      }),
+    );
 
   return { deleteThreads, restoreThreads };
 };

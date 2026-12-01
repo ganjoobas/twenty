@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { FileUrlModule } from 'src/engine/core-modules/file/file-url/file-url.module';
+import { MyMailTranslatorResolver } from 'src/engine/core-modules/messaging/my-mail-translator.resolver';
 import { MyMailTrashResolver } from 'src/engine/core-modules/messaging/my-mail-trash.resolver';
 import { MyTimelineThreadsResolver } from 'src/engine/core-modules/messaging/my-timeline-threads.resolver';
 import { GetMessagesService } from 'src/engine/core-modules/messaging/services/get-messages.service';
+import { MyMailTranslationService } from 'src/engine/core-modules/messaging/services/my-mail-translation.service';
 import { MyMailThreadsDeleteService } from 'src/engine/core-modules/messaging/services/my-mail-threads-delete.service';
 import { MyMailThreadsRestoreService } from 'src/engine/core-modules/messaging/services/my-mail-threads-restore.service';
 import { MyMailboxThreadDeleteService } from 'src/engine/core-modules/messaging/services/my-mailbox-thread-delete.service';
@@ -12,6 +14,7 @@ import { MyMailboxTrashService } from 'src/engine/core-modules/messaging/service
 import { MyTimelineThreadsLabelService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-label.service';
 import { MyTimelineThreadsTrashService } from 'src/engine/core-modules/messaging/services/my-timeline-threads-trash.service';
 import { MyTimelineThreadsService } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
+import { WschatTranslatorClientService } from 'src/engine/core-modules/messaging/services/wschat-translator-client.service';
 import { TimelineMessagingService } from 'src/engine/core-modules/messaging/services/timeline-messaging.service';
 import { TimelineMessagingResolver } from 'src/engine/core-modules/messaging/timeline-messaging.resolver';
 import { RelatedPersonIdsModule } from 'src/engine/core-modules/related-person-ids/related-person-ids.module';
@@ -54,6 +57,9 @@ import { MessagingIMAPDriverModule } from 'src/modules/messaging/message-import-
     MyMailThreadsRestoreService,
     MyMailboxTrashService,
     MyMailboxThreadDeleteService,
+    MyMailTranslatorResolver,
+    MyMailTranslationService,
+    WschatTranslatorClientService,
     provideWorkspaceScopedRepository(MessageFolderEntity),
   ],
 })

@@ -68,6 +68,99 @@ describe('useWschatMailThreadChanges', () => {
     );
   });
 
+  it('should send a large selection by fifty, one call after another, and sum up', async () => {
+    const ids = Array.from({ length: 120 }, (_, index) => `thread-${index}`);
+
+    mockMutate.mockImplementation(
+      async ({ variables }: { variables: { messageThreadIds: string[] } }) => ({
+        data: {
+          deleteMyMailThreads: variables.messageThreadIds.map(
+            (messageThreadId) => ({
+              messageThreadId,
+              outcome: 'DONE',
+              reason: null,
+            }),
+          ),
+        },
+      }),
+    );
+    const { result } = renderHook(() => useWschatMailThreadChanges(), {
+      wrapper,
+    });
+
+    let isDeleted = false;
+
+    await act(async () => {
+      isDeleted = await result.current.deleteThreads(ids, false);
+    });
+
+    expect(
+      mockMutate.mock.calls.map(
+        ([{ variables }]) => variables.messageThreadIds.length,
+      ),
+    ).toEqual([50, 50, 20]);
+    expect(mockMutate.mock.calls[2][0].variables.messageThreadIds[0]).toBe(
+      'thread-100',
+    );
+    expect(isDeleted).toBe(true);
+    expect(mockEnqueueToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('should stop at a failed batch and keep what was done', async () => {
+    const ids = Array.from({ length: 120 }, (_, index) => `thread-${index}`);
+
+    mockMutate
+      .mockResolvedValueOnce({
+        data: {
+          restoreMyMailThreads: ids.slice(0, 50).map((messageThreadId) => ({
+            messageThreadId,
+            outcome: 'DONE',
+            reason: null,
+          })),
+        },
+      })
+      .mockRejectedValueOnce(new Error('Network down'));
+    const { result } = renderHook(() => useWschatMailThreadChanges(), {
+      wrapper,
+    });
+
+    let isRestored = true;
+
+    await act(async () => {
+      isRestored = await result.current.restoreThreads(ids);
+    });
+
+    expect(mockMutate).toHaveBeenCalledTimes(2);
+    expect(isRestored).toBe(true);
+    expect(mockEnqueueToast.mock.calls.map(([toast]) => toast)).toEqual([
+      { status: 'success', children: 'Восстановлено' },
+      {
+        status: 'error',
+        children: 'Не все письма обработаны — попробуйте ещё раз.',
+      },
+    ]);
+  });
+
+  it('should report a failure as before when no batch went through', async () => {
+    mockMutate.mockRejectedValueOnce(new Error('Network down'));
+    const { result } = renderHook(() => useWschatMailThreadChanges(), {
+      wrapper,
+    });
+
+    let isRestored = true;
+
+    await act(async () => {
+      isRestored = await result.current.restoreThreads(['thread-1']);
+    });
+
+    expect(isRestored).toBe(false);
+    expect(mockEnqueueToast).toHaveBeenCalledTimes(1);
+    expect(mockEnqueueToast.mock.calls[0][0].status).toBe('error');
+    expect(mockEnqueueToast.mock.calls[0][0].children).not.toBe(
+      'Не все письма обработаны — попробуйте ещё раз.',
+    );
+  });
+
   it('should give the reason of a failed restore', async () => {
     mockMutate.mockResolvedValue({
       data: {

@@ -1,10 +1,11 @@
-import { UseFilters, UseGuards } from '@nestjs/common';
+import { UseFilters, UseGuards, UsePipes } from '@nestjs/common';
 import { Args, ArgsType, Field, Int, Query } from '@nestjs/graphql';
 
 import { IsEnum, IsOptional, Max, MaxLength, Min } from 'class-validator';
 
 import { CoreResolver } from 'src/engine/api/graphql/graphql-config/decorators/core-resolver.decorator';
 import { AuthGraphqlApiExceptionFilter } from 'src/engine/core-modules/auth/filters/auth-graphql-api-exception.filter';
+import { ResolverValidationPipe } from 'src/engine/core-modules/graphql/pipes/resolver-validation.pipe';
 import { OWN_USER_SESSION_ACCESS_POLICY } from 'src/engine/core-modules/messaging/constants/own-user-session-access-policy.constant';
 import {
   TIMELINE_THREADS_MAX_PAGE_SIZE,
@@ -59,6 +60,7 @@ class GetMyTimelineThreadsArgs {
 
 @CoreResolver(() => MyTimelineThreadsWithTotalDTO)
 @UseFilters(AuthGraphqlApiExceptionFilter)
+@UsePipes(ResolverValidationPipe)
 export class MyTimelineThreadsResolver {
   constructor(
     private readonly myTimelineThreadsService: MyTimelineThreadsService,

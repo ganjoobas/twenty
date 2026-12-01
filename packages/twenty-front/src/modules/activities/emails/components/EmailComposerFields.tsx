@@ -26,6 +26,8 @@ import { FormAdvancedTextFieldInput } from '@/advanced-text-editor/components/Fo
 import { Select } from '@/ui/input/components/Select';
 import { GET_MY_CONNECTED_ACCOUNTS } from '@/settings/accounts/graphql/queries/getMyConnectedAccounts';
 import { useLingui } from '@lingui/react/macro';
+import { WschatMailTranslateBar } from '@/wschat/components/WschatMailTranslateBar';
+import { type WschatMailReplyContext } from '@/wschat/types/WschatMailReplyContext';
 
 const StyledFieldsContainer = styled.div`
   display: flex;
@@ -66,6 +68,7 @@ type EmailComposerFieldsProps = {
   // For surfaces without a composer footer of their own.
   onAttachFiles?: () => void;
   appSender?: Pick<AppReplyTarget, 'connectedAccountId' | 'handle'> | null;
+  wschatReplyContext?: WschatMailReplyContext;
 };
 
 export const EmailComposerFields = ({
@@ -73,6 +76,7 @@ export const EmailComposerFields = ({
   contextRecord,
   onAttachFiles,
   appSender,
+  wschatReplyContext,
 }: EmailComposerFieldsProps) => {
   const { t } = useLingui();
   const { uploadEmailImage } = useUploadEmailImage();
@@ -148,6 +152,10 @@ export const EmailComposerFields = ({
         </StyledRecipientLimitWarning>
       )}
       <StyledBody>
+        <WschatMailTranslateBar
+          composerState={composerState}
+          replyContext={wschatReplyContext}
+        />
         <FormAdvancedTextFieldInput
           value={composerState.body}
           onChange={composerState.setBody}
