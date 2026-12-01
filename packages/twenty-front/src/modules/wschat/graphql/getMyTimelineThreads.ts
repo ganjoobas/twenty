@@ -8,8 +8,14 @@ export const GET_MY_TIMELINE_THREADS = gql`
     $page: Int!
     $pageSize: Int!
     $box: MyTimelineThreadsBox!
+    $search: String
   ) {
-    getMyTimelineThreads(page: $page, pageSize: $pageSize, box: $box) {
+    getMyTimelineThreads(
+      page: $page
+      pageSize: $pageSize
+      box: $box
+      search: $search
+    ) {
       totalNumberOfThreads
       timelineThreads {
         id

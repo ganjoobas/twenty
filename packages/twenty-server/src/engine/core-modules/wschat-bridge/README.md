@@ -923,9 +923,11 @@ getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL
   uses upstream's side panel (an owner's thread is always SHARE_EVERYTHING).
 - Newest own message first, page size at most 50; `search`: every word must
   match the subject, an address or a name of an own message of the thread.
-  The page itself does not offer search yet.
-- Not done: read/unread, folders, archiving, labels, live updates (the list
-  loads when the page or tab opens).
+  The page's search box sends it 400 ms after typing stops, within the open tab.
+- The page refreshes its first page when the window regains focus and every
+  minute while open and visible (not while a search is being typed), merging
+  by thread id so pages already loaded stay.
+- Not done: read/unread, folders, archiving, labels.
 
 `MESSAGING_IMAP_IMPORT_SINCE_DAYS` (server setting, number, default 0): the
 first sync of an IMAP folder lists only messages of the last N days (IMAP

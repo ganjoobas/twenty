@@ -169,6 +169,12 @@ const TRANSLATIONS: Record<keyof typeof CATALOGS, Translation[]> = {
     ],
     [null, 'No mail yet', 'Писем пока нет'],
     [null, "We couldn't load your mail", 'Не удалось загрузить почту'],
+    [
+      null,
+      'Find a message: subject, name, address',
+      'Найти письмо: тема, имя, адрес',
+    ],
+    [null, 'No mail found', 'Ничего не найдено'],
   ],
   server: [
     [

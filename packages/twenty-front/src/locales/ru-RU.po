@@ -14223,6 +14223,11 @@ msgstr "фильтрация"
 msgid "Filters"
 msgstr "Фильтры"
 
+#. js-lingui-id: VelqhJ
+#: src/modules/wschat/components/WschatMailSearchInput.tsx
+msgid "Find a message: subject, name, address"
+msgstr "Найти письмо: тема, имя, адрес"
+
 #. js-lingui-id: YTaTdm
 #: src/modules/ai/constants/CrudToolStatusLabels.ts
 msgid "Finding {objectLabel}"
@@ -20880,6 +20885,11 @@ msgstr "Нет списка"
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowRunStepLogsDetail.tsx
 msgid "No logs were recorded for this step."
 msgstr "Для этого шага не было записано ни одной записи журнала."
+
+#. js-lingui-id: 6Voasp
+#: src/modules/wschat/components/WschatMailList.tsx
+msgid "No mail found"
+msgstr "Ничего не найдено"
 
 #. js-lingui-id: pjEp5b
 #: src/modules/wschat/components/WschatMailEmptyState.tsx

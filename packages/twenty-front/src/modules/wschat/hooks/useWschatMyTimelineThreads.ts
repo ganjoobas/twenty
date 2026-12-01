@@ -4,26 +4,36 @@ import { useState } from 'react';
 import { TIMELINE_THREADS_DEFAULT_PAGE_SIZE } from '@/activities/emails/constants/Messaging';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { GET_MY_TIMELINE_THREADS } from '@/wschat/graphql/getMyTimelineThreads';
+import { mergeWschatRefreshedFirstPage } from '@/wschat/utils/mergeWschatRefreshedFirstPage';
 import {
   type WschatMailBox,
   type WschatMyTimelineThreadsQueryResult,
   type WschatMyTimelineThreadsQueryVariables,
 } from '@/wschat/types/WschatMyTimelineThread';
 
-export const useWschatMyTimelineThreads = (box: WschatMailBox) => {
+export const useWschatMyTimelineThreads = ({
+  box,
+  search,
+}: {
+  box: WschatMailBox;
+  search: string | null;
+}) => {
   const apolloCoreClient = useApolloCoreClient();
   const [isFetchingMore, setIsFetchingMore] = useState(false);
 
-  const { data, loading, error, fetchMore, refetch } = useQuery<
+  const firstPageVariables: WschatMyTimelineThreadsQueryVariables = {
+    page: 1,
+    pageSize: TIMELINE_THREADS_DEFAULT_PAGE_SIZE,
+    box,
+    search,
+  };
+
+  const { data, loading, error, fetchMore, refetch, updateQuery } = useQuery<
     WschatMyTimelineThreadsQueryResult,
     WschatMyTimelineThreadsQueryVariables
   >(GET_MY_TIMELINE_THREADS, {
     client: apolloCoreClient,
-    variables: {
-      page: 1,
-      pageSize: TIMELINE_THREADS_DEFAULT_PAGE_SIZE,
-      box,
-    },
+    variables: firstPageVariables,
     fetchPolicy: 'cache-and-network',
   });
 
@@ -69,8 +79,38 @@ export const useWschatMyTimelineThreads = (box: WschatMailBox) => {
     }
   };
 
+  // Not cached on its own, so the loaded pages are never replaced by page 1 alone; merged by thread id
+  const refreshFirstPage = async () => {
+    if (loading || isFetchingMore) {
+      return;
+    }
+
+    try {
+      const { data: freshFirstPage } = await apolloCoreClient.query<
+        WschatMyTimelineThreadsQueryResult,
+        WschatMyTimelineThreadsQueryVariables
+      >({
+        query: GET_MY_TIMELINE_THREADS,
+        variables: firstPageVariables,
+        fetchPolicy: 'no-cache',
+      });
+
+      if (freshFirstPage !== undefined) {
+        updateQuery((previous) =>
+          mergeWschatRefreshedFirstPage(
+            previous as WschatMyTimelineThreadsQueryResult | undefined,
+            freshFirstPage,
+          ),
+        );
+      }
+    } catch {
+      // A failed background refresh keeps the list as it is; the next one tries again
+    }
+  };
+
   return {
     threads,
+    refreshFirstPage,
     firstQueryLoading: loading && !data,
     isFetchingMore,
     fetchMoreThreads,

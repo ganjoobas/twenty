@@ -29,4 +29,5 @@ export type WschatMyTimelineThreadsQueryVariables = {
   page: number;
   pageSize: number;
   box: WschatMailBox;
+  search: string | null;
 };

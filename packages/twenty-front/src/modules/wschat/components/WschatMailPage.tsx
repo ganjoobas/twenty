@@ -11,10 +11,20 @@ import { useTabListActiveTabId } from '@/ui/layout/tab-list/hooks/useTabListActi
 import { PageTitle } from '@/ui/utilities/page-title/components/PageTitle';
 import { WschatMailComposeButton } from '@/wschat/components/WschatMailComposeButton';
 import { WschatMailList } from '@/wschat/components/WschatMailList';
+import { WschatMailSearchInput } from '@/wschat/components/WschatMailSearchInput';
+import { useWschatMailSearch } from '@/wschat/hooks/useWschatMailSearch';
 import { type WschatMailBox } from '@/wschat/types/WschatMyTimelineThread';
 
 const WSCHAT_MAIL_TAB_LIST_ID = 'wschat-mail-boxes';
 const WSCHAT_MAIL_BOXES: WschatMailBox[] = ['INBOX', 'SENT', 'ALL'];
+
+const StyledHeaderActions = styled.div`
+  align-items: center;
+  display: flex;
+  gap: ${themeCssVariables.spacing[2]};
+  justify-content: flex-end;
+  min-width: 0;
+`;
 
 const StyledTabBar = styled.div`
   padding: 0 ${themeCssVariables.spacing[3]};
@@ -25,6 +35,7 @@ export const WschatMailPage = () => {
   const { t } = useLingui();
   const theme = useTheme();
   const title = t({ message: 'Mail', context: 'wschat.mail' });
+  const { inputValue, setInputValue, search, isTyping } = useWschatMailSearch();
 
   const activeBox =
     useTabListActiveTabId<WschatMailBox>({
@@ -49,7 +60,15 @@ export const WschatMailPage = () => {
             <PageCardHeader
               icon={<IconMail size={theme.icon.size.md} />}
               title={title}
-              actionButton={<WschatMailComposeButton />}
+              actionButton={
+                <StyledHeaderActions>
+                  <WschatMailSearchInput
+                    value={inputValue}
+                    onChange={setInputValue}
+                  />
+                  <WschatMailComposeButton />
+                </StyledHeaderActions>
+              }
             />
           }
           secondaryBar={
@@ -64,7 +83,12 @@ export const WschatMailPage = () => {
             </StyledTabBar>
           }
         >
-          <WschatMailList key={activeBox} box={activeBox} />
+          <WschatMailList
+            key={activeBox}
+            box={activeBox}
+            search={search}
+            isTyping={isTyping}
+          />
         </PageCardLayout>
       </TabListRoot>
     </>

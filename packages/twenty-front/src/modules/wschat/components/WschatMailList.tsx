@@ -10,9 +10,11 @@ import { CustomResolverFetchMoreLoader } from '@/activities/components/CustomRes
 import { SkeletonLoader } from '@/activities/components/SkeletonLoader';
 import { EmailThreadPreview } from '@/activities/emails/components/EmailThreadPreview';
 import { AnimatedPlaceholder } from '@/ui/feedback/empty-state/components/AnimatedPlaceholder/AnimatedPlaceholder';
+import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
 import { ErrorState } from '@/ui/feedback/empty-state/components/ErrorState';
 import { WschatMailEmptyState } from '@/wschat/components/WschatMailEmptyState';
 import { useWschatMailboxStatus } from '@/wschat/hooks/useWschatMailboxStatus';
+import { useWschatMailRefresh } from '@/wschat/hooks/useWschatMailRefresh';
 import { useWschatMyTimelineThreads } from '@/wschat/hooks/useWschatMyTimelineThreads';
 import { type WschatMailBox } from '@/wschat/types/WschatMyTimelineThread';
 import { toWschatTimelineThread } from '@/wschat/utils/toWschatTimelineThread';
@@ -27,19 +29,28 @@ const StyledContainer = styled.div`
 
 type WschatMailListProps = {
   box: WschatMailBox;
+  search: string | null;
+  isTyping: boolean;
 };
 
-export const WschatMailList = ({ box }: WschatMailListProps) => {
+export const WschatMailList = ({
+  box,
+  search,
+  isTyping,
+}: WschatMailListProps) => {
   const { t } = useLingui();
   const {
     threads,
+    refreshFirstPage,
     firstQueryLoading,
     isFetchingMore,
     fetchMoreThreads,
     error,
     refetch,
-  } = useWschatMyTimelineThreads(box);
+  } = useWschatMyTimelineThreads({ box, search });
   const { status, loading: statusLoading } = useWschatMailboxStatus();
+
+  useWschatMailRefresh({ refresh: refreshFirstPage, isPaused: isTyping });
 
   if (firstQueryLoading || (threads.length === 0 && statusLoading)) {
     return <SkeletonLoader />;
@@ -58,6 +69,17 @@ export const WschatMailList = ({ box }: WschatMailListProps) => {
           variant="outline"
         >{t`Try again`}</Button>
       </ErrorState.Root>
+    );
+  }
+
+  if (threads.length === 0 && isDefined(search)) {
+    return (
+      <EmptyState.Root>
+        <AnimatedPlaceholder type="noMatchRecord" />
+        <EmptyState.Content>
+          <EmptyState.Title>{t`No mail found`}</EmptyState.Title>
+        </EmptyState.Content>
+      </EmptyState.Root>
     );
   }
 
