@@ -7,6 +7,7 @@ import { isDefined } from 'twenty-shared/utils';
 import { In, type Repository } from 'typeorm';
 
 import { MyMailCategory } from 'src/engine/core-modules/messaging/dtos/my-mail-category.enum';
+import { formatMailFailureReason } from 'src/engine/core-modules/messaging/utils/format-mail-failure-reason.util';
 import { isGmailImapAccount } from 'src/engine/core-modules/messaging/utils/is-gmail-mailbox.util';
 import { isWschatMailCategoriesFieldActive } from 'src/engine/core-modules/messaging/utils/is-wschat-mail-categories-field-active.util';
 import { MessageChannelEntity } from 'src/engine/metadata-modules/message-channel/entities/message-channel.entity';
@@ -27,8 +28,6 @@ import {
   toImapUidRange,
   type WschatMailAssociationRow,
 } from 'src/modules/messaging/wschat-mail-categories/utils/group-imap-uids-by-folder.util';
-
-const EMAIL_ADDRESS_PATTERN = /\S+@\S+/g;
 
 const GMAIL_SEARCH_EXTENSION = 'X-GM-EXT-1';
 
@@ -73,15 +72,10 @@ export class WschatMailCategoriesService {
   private logSkipped(
     workspaceId: string,
     messageChannelId: string,
-    error: { code?: string; name?: string; message?: string },
+    error: unknown,
   ): void {
-    const reason =
-      `${error?.code ?? error?.name ?? 'Error'}: ${String(error?.message ?? '')}`
-        .replace(EMAIL_ADDRESS_PATTERN, '<address>')
-        .slice(0, 200);
-
     this.logger.warn(
-      `Workspace ${workspaceId}, message channel ${messageChannelId}: Gmail categories skipped (${reason})`,
+      `Workspace ${workspaceId}, message channel ${messageChannelId}: Gmail categories skipped (${formatMailFailureReason(error)})`,
     );
   }
 

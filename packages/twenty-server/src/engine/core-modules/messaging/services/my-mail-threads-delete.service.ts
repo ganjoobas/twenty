@@ -2,12 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
-import {
-  ConnectedAccountProvider,
-  MessageFolderImportPolicy,
-} from 'twenty-shared/types';
+import { ConnectedAccountProvider } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { In, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { UserInputError } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
 import {
@@ -24,6 +21,7 @@ import {
   findOwnThreadAssociations,
   groupByThread,
 } from 'src/engine/core-modules/messaging/utils/find-own-thread-associations.util';
+import { findImportedFolderExternalIds } from 'src/engine/core-modules/messaging/utils/find-imported-folder-external-ids.util';
 import { isWschatMailTrashFieldsActive } from 'src/engine/core-modules/messaging/utils/is-wschat-mail-categories-field-active.util';
 import { writeOwnAssociations } from 'src/engine/core-modules/messaging/utils/write-own-associations.util';
 import { MessageChannelEntity } from 'src/engine/metadata-modules/message-channel/entities/message-channel.entity';
@@ -169,54 +167,19 @@ export class MyMailThreadsDeleteService {
     }, buildSystemAuthContext(workspaceId));
   }
 
-  // Folders the import reads, per own IMAP mailbox: a trash among them would bring moved mail back
-  private async findImportedFolderExternalIds(
+  private findImportedFolderExternalIds(
     workspaceId: string,
     ownMailChannels: OwnMailChannels,
   ): Promise<Map<string, string[]>> {
-    const imapChannelIds = ownMailChannels.messageChannelIds.filter(
-      (messageChannelId) =>
-        ownMailChannels.channelByMessageChannelId.get(messageChannelId)
-          ?.provider === ConnectedAccountProvider.IMAP_SMTP_CALDAV,
-    );
-
-    if (imapChannelIds.length === 0) {
-      return new Map();
-    }
-
-    const [channels, folders] = await Promise.all([
-      this.messageChannelRepository.find({
-        where: { workspaceId, id: In(imapChannelIds) },
-        select: { id: true, messageFolderImportPolicy: true },
-      }),
-      this.messageFolderRepository.find(workspaceId, {
-        where: { messageChannelId: In(imapChannelIds) },
-        select: { messageChannelId: true, externalId: true, isSynced: true },
-      }),
-    ]);
-    // As the IMAP import picks its folders: all of them, or only the selected ones
-    const readsOnlySelected = new Set(
-      channels
-        .filter(
-          ({ messageFolderImportPolicy }) =>
-            messageFolderImportPolicy ===
-            MessageFolderImportPolicy.SELECTED_FOLDERS,
-        )
-        .map(({ id }) => id),
-    );
-    const externalIdsByChannel = new Map<string, string[]>();
-
-    for (const { messageChannelId, externalId, isSynced } of folders) {
-      const isRead = !readsOnlySelected.has(messageChannelId) || isSynced;
-
-      if (isDefined(externalId) && isRead) {
-        externalIdsByChannel.set(messageChannelId, [
-          ...(externalIdsByChannel.get(messageChannelId) ?? []),
-          externalId,
-        ]);
-      }
-    }
-
-    return externalIdsByChannel;
+    return findImportedFolderExternalIds({
+      workspaceId,
+      imapChannelIds: ownMailChannels.messageChannelIds.filter(
+        (messageChannelId) =>
+          ownMailChannels.channelByMessageChannelId.get(messageChannelId)
+            ?.provider === ConnectedAccountProvider.IMAP_SMTP_CALDAV,
+      ),
+      messageChannelRepository: this.messageChannelRepository,
+      messageFolderRepository: this.messageFolderRepository,
+    });
   }
 }

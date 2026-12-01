@@ -1,3 +1,4 @@
+import { isDefined } from 'twenty-shared/utils';
 import { FindOperator } from 'typeorm';
 
 export type FakeAssociation = {
@@ -10,6 +11,7 @@ export type FakeAssociation = {
   deletedAt: Date | null;
   wschatMailTrashLabels: string[] | null;
   wschatMailTrashExternalId: string | null;
+  direction?: 'INCOMING' | 'OUTGOING';
 };
 
 export type RecordedWrite = {
@@ -97,15 +99,19 @@ export const buildFakeWorkspaceOrmManager = (
               condition.includes('"association"."deletedAt" IS NOT NULL'),
             );
 
+            const isIn = (key: string, value: unknown) =>
+              parameters[key] === undefined ||
+              (parameters[key] as unknown[]).includes(value);
+
             return rows
               .filter(
                 (row) =>
-                  (parameters.messageThreadIds as string[]).includes(
-                    row.messageThreadId,
-                  ) &&
-                  (parameters.ownChannelIds as string[]).includes(
-                    row.messageChannelId,
-                  ) &&
+                  isIn('messageThreadIds', row.messageThreadId) &&
+                  isIn('ownChannelIds', row.messageChannelId) &&
+                  isIn('messageIds', row.messageId) &&
+                  isIn('headerMessageIds', row.headerMessageId) &&
+                  (parameters.messageChannelId === undefined ||
+                    parameters.messageChannelId === row.messageChannelId) &&
                   (row.deletedAt !== null) === isTrashed,
               )
               .map(
@@ -166,11 +172,16 @@ export const buildFakeImapServer = ({
   specialUse = {},
   isGmail = false,
   capabilities = ['MOVE', 'UIDPLUS'],
+  uidValidity = {},
+  noselect = [],
 }: {
   folders: FakeFolders;
   specialUse?: Record<string, string>;
   isGmail?: boolean;
   capabilities?: string[];
+  uidValidity?: Record<string, number>;
+  // Listed with \Noselect (a namespace placeholder that cannot be opened)
+  noselect?: string[];
 }) => {
   const mailboxes = new Map<string, Map<number, FakeImapMessage>>(
     Object.entries(folders).map(([path, messages]) => [
@@ -184,6 +195,12 @@ export const buildFakeImapServer = ({
     ]),
   );
   let nextUid = 100;
+  const uidNextOf = new Map(
+    [...mailboxes].map(([path, messages]) => [
+      path,
+      Math.max(0, ...messages.keys()) + 1,
+    ]),
+  );
   let selected: string | null = null;
   const server = {
     refuseMoveTo: new Set<string>(),
@@ -204,13 +221,47 @@ export const buildFakeImapServer = ({
     // Gmail shows a message moved to the inbox in "All Mail" as well
     alsoShownIn: {} as Record<string, string>,
     moves: [] as { range: string; from: string; to: string }[],
+    uidValidity: { ...uidValidity } as Record<string, number>,
+    // Every command that changes the mailbox, by name
+    changes: [] as string[],
+    fetches: [] as { path: string; range: string }[],
+    // A fetch in this folder breaks the connection
+    dropConnectionOnFetchIn: new Set<string>(),
+    // A SELECT of these folders is refused on a living connection (not "mailbox not found")
+    refuseSelectOf: new Set<string>(),
+    // A fetch in this folder closes the connection and answers nothing, as imapflow does
+    closeSilentlyOnFetchIn: new Set<string>(),
+    // A search in these folders answers false on a living connection
+    failSearchIn: new Set<string>(),
+    // A server whose header search finds nothing at all
+    headerSearchBroken: false,
+    // A FETCH in this folder is refused (NO) on a living connection
+    refuseFetchIn: new Set<string>(),
+    searches: [] as { path: string }[],
   };
 
-  const uidsOf = (range: string) => range.split(',').map(Number);
+  // A list, "a:b" or "a:*" ("*" is the highest uid; "a:*" above it still answers that uid)
+  const uidsOf = (range: string, existing: number[] = []) =>
+    range.split(',').flatMap((part) => {
+      if (!part.includes(':')) {
+        return [Number(part)];
+      }
+      const [from, to] = part.split(':');
+      const highest = Math.max(0, ...existing);
+      const low = Number(from);
+      const high = to === '*' ? highest : Number(to);
+
+      return existing.filter(
+        (uid) =>
+          (uid >= Math.min(low, high) && uid <= Math.max(low, high)) ||
+          (to === '*' && uid === highest),
+      );
+    });
   const insert = (path: string, message: FakeImapMessage) => {
     const uid = nextUid++;
 
     mailboxes.get(path)?.set(uid, message);
+    uidNextOf.set(path, uid + 1);
 
     return uid;
   };
@@ -229,20 +280,56 @@ export const buildFakeImapServer = ({
         path,
         name: path.split('/').pop() as string,
         specialUse: specialUse[path],
+        flags: new Set(noselect.includes(path) ? ['\\Noselect'] : []),
       })),
     getMailboxLock: async (path: string) => {
       if (!client.usable) {
         throw new Error('Connection not available');
       }
       if (!mailboxes.has(path)) {
-        throw new Error('Mailbox does not exist');
+        throw Object.assign(new Error('Mailbox does not exist'), {
+          responseStatus: 'NO',
+          serverResponseCode: 'NONEXISTENT',
+        });
+      }
+      if (server.refuseSelectOf.has(path)) {
+        throw Object.assign(new Error('Server busy'), {
+          responseStatus: 'NO',
+          responseText: 'Server busy, try again later',
+        });
       }
       selected = path;
 
       return { release: () => undefined };
     },
+    status: jest.fn(async (path: string) => {
+      if (!client.usable || !mailboxes.has(path)) {
+        throw new Error('Status failed');
+      }
+
+      return {
+        path,
+        uidValidity: BigInt(server.uidValidity[path] ?? 1),
+        uidNext: uidNextOf.get(path),
+      };
+    }),
     fetch: async function* (range: string) {
-      for (const uid of uidsOf(range)) {
+      server.fetches.push({ path: selected as string, range });
+      if (server.dropConnectionOnFetchIn.has(selected as string)) {
+        client.usable = false;
+        throw new Error('Connection closed');
+      }
+      if (server.refuseFetchIn.has(selected as string)) {
+        throw Object.assign(new Error('Command failed'), {
+          responseStatus: 'NO',
+        });
+      }
+      if (server.closeSilentlyOnFetchIn.has(selected as string)) {
+        client.usable = false;
+
+        return;
+      }
+      for (const uid of uidsOf(range, [...current().keys()])) {
         const message = current().get(uid);
 
         if (message) {
@@ -255,6 +342,7 @@ export const buildFakeImapServer = ({
       }
     },
     messageMove: jest.fn(async (range: string, destination: string) => {
+      server.changes.push('messageMove');
       if (server.refuseMoveTo.has(destination) || !mailboxes.has(destination)) {
         return false;
       }
@@ -298,13 +386,50 @@ export const buildFakeImapServer = ({
         ...(server.omitUidMap ? {} : { uidMap }),
       };
     }),
-    search: async ({ header }: { header: Record<string, string> }) =>
-      [...current().entries()]
-        .filter(([, message]) =>
-          (message.messageId ?? '').includes(header['Message-ID']),
+    search: async ({
+      header,
+      uid,
+    }: {
+      header?: Record<string, string>;
+      uid?: string;
+    }) => {
+      server.searches.push({ path: selected as string });
+      if (server.failSearchIn.has(selected as string)) {
+        return false;
+      }
+      if (isDefined(header) && server.headerSearchBroken) {
+        return [];
+      }
+      const inRange = isDefined(uid)
+        ? new Set(uidsOf(uid, [...current().keys()]))
+        : null;
+
+      return [...current().entries()]
+        .filter(
+          ([messageUid, message]) =>
+            (!isDefined(header) ||
+              (message.messageId ?? '').includes(header['Message-ID'])) &&
+            (inRange === null || inRange.has(messageUid)),
         )
-        .map(([uid]) => uid),
+        .map(([messageUid]) => messageUid);
+    },
+    messageFlagsRemove: jest.fn(async () => {
+      server.changes.push('messageFlagsRemove');
+
+      return true;
+    }),
+    messageFlagsSet: jest.fn(async () => {
+      server.changes.push('messageFlagsSet');
+
+      return true;
+    }),
+    messageDelete: jest.fn(async () => {
+      server.changes.push('messageDelete');
+
+      return true;
+    }),
     messageFlagsAdd: async (range: string, labels: string[]) => {
+      server.changes.push('messageFlagsAdd');
       if (server.dropConnectionOnLabels) {
         client.usable = false;
         throw new Error('Connection closed');
@@ -330,5 +455,12 @@ export const buildFakeImapServer = ({
     ...(mailboxes.get(path)?.get(uid)?.labels ?? []),
   ];
 
-  return { client, server, folderContents, labelsOf };
+  // A message arriving in a folder as the mail app would put it there
+  const deliver = (path: string, messageId?: string) =>
+    insert(path, { messageId, labels: new Set() });
+  // A message expunged for good, as emptying the trash does
+  const expunge = (path: string, uid: number) =>
+    mailboxes.get(path)?.delete(uid);
+
+  return { client, server, folderContents, labelsOf, deliver, expunge };
 };

@@ -5,6 +5,7 @@ import { type CopyResponseObject, type ImapFlow } from 'imapflow';
 import { isDefined } from 'twenty-shared/utils';
 
 import { MyMailThreadChangeReason } from 'src/engine/core-modules/messaging/dtos/my-mail-thread-change.dto';
+import { formatMailFailureReason } from 'src/engine/core-modules/messaging/utils/format-mail-failure-reason.util';
 import {
   isRealMessageId,
   isSameMailboxMessage,
@@ -16,8 +17,6 @@ import { StandardFolder } from 'src/modules/messaging/message-import-manager/dri
 import { getStandardFolderByRegex } from 'src/modules/messaging/message-import-manager/drivers/utils/get-standard-folder-by-regex';
 
 const GMAIL_EXTENSION = 'X-GM-EXT-1';
-
-const EMAIL_ADDRESS_PATTERN = /\S+@\S+/g;
 
 export type MailboxSession = {
   client: ImapFlow;
@@ -449,7 +448,7 @@ export class MyMailboxTrashService {
   }
 
   // Exact Message-ID among the header search's candidates (that search matches substrings); in the open mailbox
-  private async findNewestExactUid(
+  async findNewestExactUid(
     client: ImapFlow,
     headerMessageId: string,
   ): Promise<number | null> {
@@ -568,7 +567,7 @@ export class MyMailboxTrashService {
     return session.inboxPath;
   }
 
-  private async withMailbox<TResult>(
+  async withMailbox<TResult>(
     client: ImapFlow,
     path: string,
     work: () => Promise<TResult>,
@@ -592,15 +591,8 @@ export class MyMailboxTrashService {
   }
 
   private logFailure(step: string, error: unknown): void {
-    const { code, name, message } = (error ?? {}) as {
-      code?: string;
-      name?: string;
-      message?: string;
-    };
-    const reason = `${code ?? name ?? 'Error'}: ${String(message ?? '')}`
-      .replace(EMAIL_ADDRESS_PATTERN, '<address>')
-      .slice(0, 200);
-
-    this.logger.warn(`«Почта» mailbox trash, ${step}: ${reason}`);
+    this.logger.warn(
+      `«Почта» mailbox trash, ${step}: ${formatMailFailureReason(error)}`,
+    );
   }
 }

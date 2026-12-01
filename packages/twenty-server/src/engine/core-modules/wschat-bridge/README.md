@@ -1078,10 +1078,90 @@ Server: `my-mail-trash.resolver.ts`, `services/my-mail-threads-{delete,restore}.
   external id (`deleteMessagesChannelMessageAssociationsAndRelatedOrphans`) are
   left as they were: they reach only living links, so a uid that left its
   folder through our own move never takes a link out of «Корзина».
-- Not followed: a message deleted or moved in the mail app itself is not
-  noticed by the CRM (the import does not report removals); a later full
-  resync of the mailbox may import a CRM-only deleted message again as a new
-  link (restoring then destroys the deleted twin).
+- A message deleted in the mail app itself goes to «Корзина» on its own (IMAP
+  only; see "Deleted in the mail app" below). A later full resync of the
+  mailbox may import a CRM-only deleted message again as a new link (the
+  mirror job, or restoring, then destroys the deleted twin).
+
+### Deleted in the mail app
+
+The import reads only new uids and never notices a removal, so the CRM looks
+at the mailbox trash instead of comparing folders. Job `WschatMailTrashMirrorJob`
+(messaging queue, `modules/messaging/wschat-mail-trash-mirror`) is queued by
+the same call as the Gmail categories job after every mailbox sync
+(`enqueue-wschat-mail-categories.util.ts`: two jobs, each deduplicated per
+mailbox, one failing to queue or to run never stops the other). It works only
+when both trash fields exist (asked of the metadata cache, no column touched
+otherwise) and only for an IMAP mailbox of this workspace.
+
+- In the mailbox it only reads: `LIST` (the trash, as deletion finds it, and the folders to ask),
+  `STATUS`, `UID SEARCH` and `UID FETCH` of envelopes. Never a move, a flag or
+  an expunge, so neither `MOVE` nor `UIDPLUS` is needed. One connection per
+  run, closed at the end.
+- No trash, or a trash the import reads (the same check as «И в почтовом
+  ящике»): nothing to do.
+- Cursor per mailbox in the app cache, not in the database
+  (`module:messaging`, `wschat-mail-trash-cursor:<workspace>:<channel>` →
+  `{ uidValidity, highestUid }` of the trash, kept 30 days and renewed on
+  each write). `STATUS` with no uid past the cursor: nothing is read. Cursor
+  lost (cache cleared, expired) or another UIDVALIDITY: the trash is read
+  again from the start, bounded by its size (Gmail empties it after 30 days)
+  and harmless, since a link already in «Корзина» is no longer living and is
+  skipped.
+- Per run at most 500 new trash uids (oldest first, the rest wait for the
+  next sync), handled by 100: their envelopes, then the cursor moves past
+  them.
+- "Deleted in the mailbox" means all of: the trash message has a real
+  Message-ID (`<…@…>`); this mailbox has a **living** link to a message with
+  exactly that `headerMessageId` (database equality, then the same exact
+  check as deletion); and that Message-ID is **nowhere else in the mailbox
+  but its trash and spam**. One link stands for every copy of the message
+  (sent to oneself: Inbox and Sent; a stale uid after a move or a UIDVALIDITY
+  change; moved to a folder the import does not read), so a deleted copy
+  alone is not enough.
+  - The link's own `"<folder>:<uid>"` is looked at first: the same message
+    there, nothing to do. A refused FETCH there only leaves this quick check
+    without an answer.
+  - Self-check: the candidate is known to be in the trash, so the header
+    search must find it there; if it does not, that server's search cannot
+    be trusted and the candidate is not marked.
+  - Then the folders, asked of the server once per run (`LIST`, selectable
+    ones only, no `\Noselect`): "All Mail" alone when the mailbox has a
+    special-use `\All` folder (Gmail); otherwise every folder but the trash
+    and spam (special-use `\Junk`, else a name that reads as spam). Each is
+    asked by the deletion's rule (`SEARCH HEADER` picks candidates, the
+    envelope must be exactly equal, `findNewestExactUid`). A folder that does
+    not exist ("mailbox not found") holds nothing.
+- On a doubt nothing is marked: a folder that will not open or whose search
+  fails, on a living connection, leaves its candidates as they are and the
+  run goes on (the cursor moves past them). A message the CRM could get no
+  answer for is not marked, and is not asked about again until the cursor is
+  reset (lost from the cache, or a new UIDVALIDITY). A connection that is no
+  longer usable (imapflow then answers an empty fetch or a failed search,
+  never taken for "not there") stops the run: nothing of that chunk is
+  marked and the cursor stays before it.
+- Marking: `wschatMailTrashExternalId` = `"<trash>:<uid>"` (the newest copy
+  when the trash holds several); `wschatMailTrashLabels` = `['\Inbox']` for
+  an incoming message and `[]` for an outgoing one (the labels it had are gone
+  with the deletion), unless the link already keeps labels from an
+  interrupted «И в почтовом ящике», which then stay; written without record
+  events, and the link is soft-deleted through the repository as «Удалить»
+  does. «Восстановить» then moves it back as usual: an incoming message lands
+  in the inbox.
+- Skipped: a trash message without a real Message-ID, one the CRM does not
+  have, one whose link was already deleted in the CRM, one still present in
+  another folder of the mailbox (spam aside).
+- Put back in the mail app: the message gets a new uid, the import brings it
+  as a new living link and it is back in the list. The same job then destroys
+  this mailbox's deleted links whose message has a living link in this
+  mailbox (the twins «Восстановить» destroys too), without asking the mail
+  server; a lone deleted link stays.
+- Not followed: a message deleted for good in the mail app (never through
+  the trash, or the trash emptied before the next sync), and one moved to
+  another folder: both stay in the CRM as they are.
+- Writes: chunks of at most 100 rows, every one bound to this mailbox. A
+  failure logs one line per part (twins, mailbox trash) without addresses or
+  subjects; the job never throws and the import is unaffected.
 
 ### Gmail categories
 

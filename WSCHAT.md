@@ -187,6 +187,16 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   - front `locales/ru-RU.po`, `locales/en.po` and the compiled
     `locales/generated/ru-RU.ts`, `generated/en.ts`: only the page's new strings
     added (guarded by `wschatRussianCatalogFixes.test.ts`).
+  - `modules/messaging/common/services/message-channel-sync-status.service.ts`:
+    `markAsMessageSyncCompleted` queues our after-sync mailbox jobs (Gmail
+    categories, trash mirror) through `enqueue-wschat-mail-categories.util.ts`;
+    never throws, so the mail sync cannot fail because of it;
+  - `modules/messaging/messaging.module.ts`: imports `WschatMailCategoriesModule`;
+  - `message-import-manager/drivers/imap/services/imap-get-message-list.service.ts`:
+    on Gmail only "All Mail" is read when that is safe
+    (`utils/keep-gmail-all-mail-folder.util.ts`), and a fetch that could read no
+    folder is a temporary failure, not an empty mailbox
+    (`utils/assert-some-imap-folder-was-read.util.ts`);
   - `command-menu-item/engine-command/record/components/DeleteRecordsCommand.tsx`:
     «Удалить» on a `messageThread` opens «Почта»'s question instead of
     soft-deleting the thread shared by every mailbox (bridge README, "Mail");
@@ -200,6 +210,10 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
     a blocked sender's links in the CRM trash are removed too (`withDeleted`);
   - `twenty-server/.../messaging/timeline-messaging.module.ts` also imports
     `MessagingIMAPDriverModule` for the mailbox side of «Почта» deletion;
+  - a message deleted in the mail app goes to «Корзина» by itself (bridge
+    README, "Deleted in the mail app"): new `modules/messaging/wschat-mail-trash-mirror`,
+    queued from our `enqueue-wschat-mail-categories.util.ts` and imported by our
+    `WschatMailCategoriesModule`; no further upstream edit;
 - `.github/workflows/wschat-check.yml`: typecheck, unit tests and lint for the
   bridge module and the front changes on every push to a `wschat/**` branch
   (the image build itself does not typecheck).

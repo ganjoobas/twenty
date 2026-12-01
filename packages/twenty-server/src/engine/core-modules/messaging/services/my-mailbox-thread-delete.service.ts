@@ -16,11 +16,11 @@ import {
 } from 'src/engine/core-modules/messaging/services/my-mailbox-trash.service';
 import { type OwnMailChannels } from 'src/engine/core-modules/messaging/services/my-timeline-threads.service';
 import { type OwnThreadAssociation } from 'src/engine/core-modules/messaging/utils/find-own-thread-associations.util';
+import { isMailboxTrashImported } from 'src/engine/core-modules/messaging/utils/is-mailbox-trash-imported.util';
 import { isRealMessageId } from 'src/engine/core-modules/messaging/utils/match-mailbox-message-id.util';
 import { writeOwnAssociations } from 'src/engine/core-modules/messaging/utils/write-own-associations.util';
 import { type WorkspaceRepository } from 'src/engine/twenty-orm/repository/workspace-repository';
 import { type MessageChannelMessageAssociationWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-channel-message-association.workspace-entity';
-import { getImapFolderPath } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/get-imap-folder-path.util';
 import { normalizeImapUnicode } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/normalize-imap-unicode.util';
 import { parseMessageId } from 'src/modules/messaging/message-import-manager/drivers/imap/utils/parse-message-id.util';
 
@@ -184,12 +184,12 @@ export class MyMailboxThreadDeleteService {
       return MyMailThreadChangeReason.MAILBOX_TRASH_NOT_FOUND;
     }
 
-    const isTrashImported = (
-      context.importedFolderExternalIds.get(group.messageChannelId) ?? []
-    ).some(
-      (externalId) =>
-        getImapFolderPath(externalId, session.client) === trashPath,
-    );
+    const isTrashImported = isMailboxTrashImported({
+      importedFolderExternalIds:
+        context.importedFolderExternalIds.get(group.messageChannelId) ?? [],
+      trashPath,
+      client: session.client,
+    });
 
     return isTrashImported
       ? MyMailThreadChangeReason.MAILBOX_NOT_SUPPORTED
