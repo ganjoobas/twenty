@@ -3,7 +3,9 @@ import { useLingui } from '@lingui/react/macro';
 import { useEffect, useId, useState } from 'react';
 import { isDefined, type TipTapNode } from 'twenty-shared/utils';
 import { IconChevronDown } from 'twenty-ui/icon';
+import { IconButton } from 'twenty-ui/components/input';
 import { Button } from 'twenty-ui/primitives/input';
+import { Tooltip } from 'twenty-ui/primitives/surfaces';
 import { themeCssVariables } from 'twenty-ui/theme';
 
 import { emailComposerDraftFamilyState } from '@/activities/emails/states/emailComposerDraftFamilyState';
@@ -28,14 +30,42 @@ const StyledBar = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${themeCssVariables.spacing[1]};
-  margin-bottom: ${themeCssVariables.spacing[2]};
+  margin-bottom: ${themeCssVariables.spacing[1]};
 `;
 
+// One line whatever the width: the start squeezes with ellipses, the buttons at the end never do
 const StyledRow = styled.div`
   align-items: center;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: ${themeCssVariables.spacing[1]};
+  min-height: ${themeCssVariables.spacing[6]};
+  min-width: 0;
+`;
+
+const StyledRowStart = styled.div`
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: ${themeCssVariables.spacing[1]};
+  min-width: 0;
+  overflow: hidden;
+`;
+
+// The chip's own label already ends in an ellipsis once the button is narrower than it
+const StyledChip = styled.div`
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+`;
+
+const StyledRowLabel = styled.span`
+  color: ${themeCssVariables.font.color.secondary};
+  font-size: ${themeCssVariables.font.size.sm};
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const StyledLine = styled.div<{ isFailure?: boolean }>`
@@ -349,56 +379,79 @@ export const WschatMailTranslateBar = ({
     : '';
   const language = notice?.kind === 'same' ? getLanguageName(notice.to) : '';
 
+  const otherLanguageLabel = t({
+    message: 'Other language',
+    context: 'wschat.mail',
+  });
+
   return (
     <StyledBar>
       <StyledRow>
-        {chips.map((code) => (
+        <StyledRowStart>
+          {isPending ? (
+            <StyledRowLabel>
+              <StyledQuiet>
+                {t({ message: 'Translating…', context: 'wschat.mail' })}
+              </StyledQuiet>
+            </StyledRowLabel>
+          ) : isDefined(original) ? (
+            <StyledRowLabel>
+              {t({ message: 'Translation', context: 'wschat.mail' })}{' '}
+              <StyledQuiet>· {translationLanguage}</StyledQuiet>
+            </StyledRowLabel>
+          ) : (
+            chips.map((code) => (
+              <StyledChip key={code}>
+                <Tooltip content={getLanguageName(code)}>
+                  <Button
+                    size="sm"
+                    variant={
+                      code === offeredSourceLanguage ? 'soft' : 'outline'
+                    }
+                    color={
+                      code === offeredSourceLanguage ? 'accent' : 'neutral'
+                    }
+                    disabled={isDisabled}
+                    onClick={() => handleTranslate(code)}
+                  >
+                    {`→ ${getLanguageName(code)}`}
+                  </Button>
+                </Tooltip>
+              </StyledChip>
+            ))
+          )}
+        </StyledRowStart>
+        {isDefined(original) && (
           <Button
-            key={code}
             size="sm"
-            variant={code === offeredSourceLanguage ? 'soft' : 'outline'}
-            color={code === offeredSourceLanguage ? 'accent' : 'neutral'}
-            disabled={isDisabled}
-            onClick={() => handleTranslate(code)}
+            variant="ghost"
+            disabled={isPending}
+            onClick={handleRestore}
           >
-            {`→ ${getLanguageName(code)}`}
+            {t({ message: 'Restore my text', context: 'wschat.mail' })}
           </Button>
-        ))}
+        )}
         {translator.languages.length > 0 && (
           <WschatMailTranslateLanguageMenu
             dropdownId={dropdownId}
             languages={translator.languages}
+            selectedCode={original?.to}
             disabled={isDisabled}
             onSelect={handleTranslate}
             clickableComponent={
-              <Button
+              <IconButton
                 size="sm"
                 variant="outline"
                 disabled={isDisabled}
-                endIcon={<IconChevronDown />}
+                aria-label={otherLanguageLabel}
+                tooltip={otherLanguageLabel}
               >
-                {t({ message: 'Other language', context: 'wschat.mail' })}
-              </Button>
+                <IconChevronDown />
+              </IconButton>
             }
           />
         )}
       </StyledRow>
-      {isPending && (
-        <StyledLine>
-          <StyledQuiet>
-            {t({ message: 'Translating…', context: 'wschat.mail' })}
-          </StyledQuiet>
-        </StyledLine>
-      )}
-      {isDefined(original) && (
-        <StyledLine>
-          <span>{t({ message: 'Translation', context: 'wschat.mail' })}</span>
-          <StyledQuiet>· {translationLanguage}</StyledQuiet>
-          <Button size="sm" variant="link" onClick={handleRestore}>
-            {t({ message: 'Restore my text', context: 'wschat.mail' })}
-          </Button>
-        </StyledLine>
-      )}
       {notice?.kind === 'same' && (
         <StyledLine>
           <StyledQuiet>

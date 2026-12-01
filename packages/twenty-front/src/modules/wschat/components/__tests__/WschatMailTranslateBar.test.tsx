@@ -327,6 +327,64 @@ describe('WschatMailTranslateBar in Russian', () => {
     expect(screen.queryByText('Перевод')).not.toBeInTheDocument();
   });
 
+  it('should show the chips and the language menu on one line before any translation', async () => {
+    renderReply();
+    typeBody(FORMATTED_BODY);
+
+    expect(await screen.findAllByRole('button', { name: /^→ / })).toHaveLength(
+      3,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Другой язык' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Перевод')).not.toBeInTheDocument();
+  });
+
+  it('should show «Переводим…» in place of the chips with the menu inactive', async () => {
+    mockTranslateDraft.mockReturnValue(new Promise(() => undefined));
+    renderReply();
+    typeBody(FORMATTED_BODY);
+
+    await clickChip('→ English');
+
+    expect(screen.getByText('Переводим…')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^→ / })).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Другой язык' })).toBeDisabled();
+  });
+
+  it('should put the translation, the restore and the menu in place of the chips, and translate again from the menu', async () => {
+    mockTranslateDraft
+      .mockResolvedValueOnce(translated({ subject: null }))
+      .mockResolvedValueOnce(
+        translated({ subject: null, to: 'de', text: 'Guten Tag' }),
+      );
+    renderReply();
+    typeBody(FORMATTED_BODY);
+
+    await clickChip('→ English');
+    await screen.findByText('Перевод');
+
+    expect(screen.queryAllByRole('button', { name: /^→ / })).toHaveLength(0);
+    expect(screen.getByText('· English')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Вернуть мой текст' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Другой язык' }),
+    ).toBeInTheDocument();
+
+    await clickChip('menu Deutsch');
+    await screen.findByText('· Deutsch');
+
+    expect(mockTranslateDraft).toHaveBeenLastCalledWith({
+      text: SOURCE_TEXT,
+      subject: null,
+      to: 'de',
+    });
+    await clickChip('Вернуть мой текст');
+    expect(composer.body).toBe(FORMATTED_BODY);
+  });
+
   it('should give back the very first own text after edits and further translations', async () => {
     mockTranslateDraft
       .mockResolvedValueOnce(translated({ subject: null }))
@@ -343,7 +401,7 @@ describe('WschatMailTranslateBar in Russian', () => {
     );
 
     typeBody(edited);
-    await clickChip('→ Кыргызча');
+    await clickChip('menu Кыргызча');
 
     expect(mockTranslateDraft).toHaveBeenLastCalledWith({
       text: 'Good afternoon, edited',
@@ -412,7 +470,7 @@ describe('WschatMailTranslateBar in Russian', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('· English')).toBeInTheDocument();
 
-    await clickChip('→ Кыргызча');
+    await clickChip('menu Кыргызча');
     expect(
       await screen.findByText('Текст уже на этом языке (Кыргызча).'),
     ).toBeInTheDocument();

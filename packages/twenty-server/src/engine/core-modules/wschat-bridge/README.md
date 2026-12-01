@@ -1345,7 +1345,13 @@ translateMyMailDraft(text: String!, subject: String, to: String!): MyMailTransla
   `EmailComposerFields.tsx`, reply and new message alike): «→ <language>» for
   the original language of the last message of this thread translated in the
   tab (highlighted; a new message has none), then `suggestedLanguages`, then
-  «Другой язык». A reply is the thread composer (`EmailThreadComposer` passes
+  «Другой язык» (an icon «▾» with that name and tooltip). One line, never
+  wrapped, even in the side panel: the chips (full language name in their
+  tooltip) and the «Переводим…» or «Перевод · <language>» label shrink with an
+  ellipsis, the buttons at the end do not. Once a translation is in, that
+  label and «Вернуть мой текст» take the chips' place; another language then
+  comes from «▾». Notices get a line of their own below, only when there is
+  one. A reply is the thread composer (`EmailThreadComposer` passes
   `threadId`); elsewhere, as a fallback, a subject matching `^\s*(re|fwd?)\s*:`
   in any case. A reply keeps its subject; a new message's subject is
   translated too.
