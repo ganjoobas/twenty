@@ -112,6 +112,8 @@ const recordingQueryBuilder = (
     'andWhere',
     'groupBy',
     'orderBy',
+    'addOrderBy',
+    'distinctOn',
     'offset',
     'limit',
   ]) {
@@ -130,7 +132,8 @@ const recordingQueryBuilder = (
 const buildService = ({
   threadCount = 0,
   threadRows = [] as { id: string }[],
-  messageRows = [] as unknown[],
+  statsRows = [] as unknown[],
+  lastMessageRows = [] as unknown[],
   participantRows = [] as unknown[],
 } = {}) => {
   const builders: Record<string, RecordedCall[][]> = {};
@@ -140,7 +143,8 @@ const buildService = ({
   > = {
     // First builder counts, the second lists the page
     messageThread: [{ count: threadCount }, { rows: threadRows }],
-    message: [{ rows: messageRows }],
+    // Stats first, then the last message of each thread
+    message: [{ rows: statsRows }, { rows: lastMessageRows }],
     messageParticipant: [{ rows: participantRows }],
   };
 
@@ -312,7 +316,11 @@ describe('MyTimelineThreadsService', () => {
 
     expect(listCalls).toContainEqual({
       method: 'orderBy',
-      args: ['max_received_at', 'DESC'],
+      args: ['max_received_at', 'DESC', 'NULLS LAST'],
+    });
+    expect(listCalls).toContainEqual({
+      method: 'addOrderBy',
+      args: ['messageThread.id', 'ASC'],
     });
     expect(listCalls).toContainEqual({ method: 'offset', args: [40] });
     expect(listCalls).toContainEqual({ method: 'limit', args: [20] });
@@ -344,11 +352,81 @@ describe('MyTimelineThreadsService', () => {
     }
   });
 
+  it('should search at most five words', async () => {
+    const { service, builders } = buildService();
+
+    await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+      search: 'one two three four five six seven',
+    });
+
+    const searchKeys = boundParameters(builders.messageThread[0]).flatMap(
+      (parameters) =>
+        Object.keys(parameters).filter((key) => key.startsWith('searchWord')),
+    );
+
+    expect(searchKeys).toEqual([
+      'searchWord0',
+      'searchWord1',
+      'searchWord2',
+      'searchWord3',
+      'searchWord4',
+    ]);
+  });
+
+  it('should count per thread and read the text of the last own message only', async () => {
+    const { service, builders } = buildService({
+      threadCount: 1,
+      threadRows: [{ id: 'thread-1' }],
+    });
+
+    await service.getMyTimelineThreads({
+      userWorkspaceId: ME,
+      workspaceId: WORKSPACE_ID,
+      page: 1,
+      pageSize: 20,
+      box: MyTimelineThreadsBox.ALL,
+    });
+
+    const [statsCalls, lastMessageCalls] = builders.message;
+    const selects = (calls: RecordedCall[]) =>
+      calls
+        .filter(({ method }) => method === 'select' || method === 'addSelect')
+        .map(({ args }) => args[0] as string);
+
+    expect(selects(statsCalls)).toContain('COUNT(DISTINCT message.id)');
+    expect(selects(statsCalls).join(' ')).not.toContain('message.text');
+    expect(statsCalls).toContainEqual({
+      method: 'groupBy',
+      args: ['message.messageThreadId'],
+    });
+    expect(selects(lastMessageCalls)).toContain('LEFT(message.text, 1120)');
+    expect(lastMessageCalls).toContainEqual({
+      method: 'distinctOn',
+      args: [['message.messageThreadId']],
+    });
+    expect(lastMessageCalls).toContainEqual({
+      method: 'addOrderBy',
+      args: ['message.receivedAt', 'DESC', 'NULLS LAST'],
+    });
+  });
+
   it('should summarise the page from own messages with the other party', async () => {
     const { service } = buildService({
       threadCount: 1,
       threadRows: [{ id: 'thread-1' }],
-      messageRows: [
+      statsRows: [
+        {
+          messageThreadId: 'thread-1',
+          messageCount: '2',
+          firstSubject: 'Offer',
+        },
+      ],
+      lastMessageRows: [
         {
           id: 'message-2',
           messageThreadId: 'thread-1',
@@ -358,16 +436,6 @@ describe('MyTimelineThreadsService', () => {
           receivedAt: new Date('2026-11-30T10:00:00Z'),
           isDraft: false,
           direction: 'OUTGOING',
-        },
-        {
-          id: 'message-1',
-          messageThreadId: 'thread-1',
-          messageChannelId: 'channel-me-email',
-          subject: 'Offer',
-          text: 'Hello',
-          receivedAt: new Date('2026-11-29T10:00:00Z'),
-          isDraft: false,
-          direction: 'INCOMING',
         },
       ],
       participantRows: [

@@ -1,9 +1,11 @@
 import { useQuery } from '@apollo/client/react';
 import { useState } from 'react';
+import { isDefined } from 'twenty-shared/utils';
 
 import { TIMELINE_THREADS_DEFAULT_PAGE_SIZE } from '@/activities/emails/constants/Messaging';
 import { useApolloCoreClient } from '@/object-metadata/hooks/useApolloCoreClient';
 import { GET_MY_TIMELINE_THREADS } from '@/wschat/graphql/getMyTimelineThreads';
+import { fetchWschatMailPagesUntilNew } from '@/wschat/utils/fetchWschatMailPagesUntilNew';
 import { mergeWschatRefreshedFirstPage } from '@/wschat/utils/mergeWschatRefreshedFirstPage';
 import {
   type WschatMailBox,
@@ -20,6 +22,17 @@ export const useWschatMyTimelineThreads = ({
 }) => {
   const apolloCoreClient = useApolloCoreClient();
   const [isFetchingMore, setIsFetchingMore] = useState(false);
+  // Pages fetched for this box and search; a refresh of page 1 does not move it
+  const pagingKey = `${box}:${search ?? ''}`;
+  const [paging, setPaging] = useState({
+    key: pagingKey,
+    lastFetchedPage: 1,
+    isExhausted: false,
+  });
+  const { lastFetchedPage, isExhausted } =
+    paging.key === pagingKey
+      ? paging
+      : { lastFetchedPage: 1, isExhausted: false };
 
   const firstPageVariables: WschatMyTimelineThreadsQueryVariables = {
     page: 1,
@@ -40,7 +53,12 @@ export const useWschatMyTimelineThreads = ({
   const threads = data?.getMyTimelineThreads.timelineThreads ?? [];
   const totalNumberOfThreads =
     data?.getMyTimelineThreads.totalNumberOfThreads ?? 0;
-  const hasMore = threads.length < totalNumberOfThreads;
+  const isFirstPageShort =
+    lastFetchedPage === 1 &&
+    isDefined(data) &&
+    threads.length < TIMELINE_THREADS_DEFAULT_PAGE_SIZE;
+  const hasMore =
+    !isExhausted && !isFirstPageShort && threads.length < totalNumberOfThreads;
 
   const fetchMoreThreads = async () => {
     if (!hasMore || isFetchingMore || loading) {
@@ -50,30 +68,38 @@ export const useWschatMyTimelineThreads = ({
     setIsFetchingMore(true);
 
     try {
-      await fetchMore({
-        variables: {
-          page:
-            Math.floor(threads.length / TIMELINE_THREADS_DEFAULT_PAGE_SIZE) + 1,
-        },
-        updateQuery: (previous, { fetchMoreResult }) => {
-          const previousThreads =
-            previous?.getMyTimelineThreads.timelineThreads ?? [];
-          const knownIds = new Set(previousThreads.map(({ id }) => id));
+      const result = await fetchWschatMailPagesUntilNew({
+        nextPage: lastFetchedPage + 1,
+        pageSize: TIMELINE_THREADS_DEFAULT_PAGE_SIZE,
+        knownIds: new Set(threads.map(({ id }) => id)),
+        fetchPage: async (page) => {
+          const { data: fetched } = await fetchMore({
+            variables: { page },
+            updateQuery: (previous, { fetchMoreResult }) => {
+              const previousThreads =
+                previous?.getMyTimelineThreads.timelineThreads ?? [];
+              const knownIds = new Set(previousThreads.map(({ id }) => id));
 
-          return {
-            getMyTimelineThreads: {
-              ...fetchMoreResult.getMyTimelineThreads,
-              // A thread that moved up between two pages must not show twice
-              timelineThreads: [
-                ...previousThreads,
-                ...fetchMoreResult.getMyTimelineThreads.timelineThreads.filter(
-                  ({ id }) => !knownIds.has(id),
-                ),
-              ],
+              return {
+                getMyTimelineThreads: {
+                  ...fetchMoreResult.getMyTimelineThreads,
+                  // A thread that moved up between two pages must not show twice
+                  timelineThreads: [
+                    ...previousThreads,
+                    ...fetchMoreResult.getMyTimelineThreads.timelineThreads.filter(
+                      ({ id }) => !knownIds.has(id),
+                    ),
+                  ],
+                },
+              };
             },
-          };
+          });
+
+          return fetched?.getMyTimelineThreads.timelineThreads ?? [];
         },
       });
+
+      setPaging({ key: pagingKey, ...result });
     } finally {
       setIsFetchingMore(false);
     }

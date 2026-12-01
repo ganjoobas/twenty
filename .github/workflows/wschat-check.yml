@@ -73,6 +73,8 @@ env:
     src/modules/wschat/hooks/__tests__/useWschatMailSearch.test.ts
     src/modules/wschat/hooks/__tests__/useWschatMailRefresh.test.ts
     src/modules/wschat/utils/mergeWschatRefreshedFirstPage.ts
+    src/modules/wschat/utils/fetchWschatMailPagesUntilNew.ts
+    src/modules/wschat/utils/__tests__/fetchWschatMailPagesUntilNew.test.ts
     src/modules/wschat/utils/__tests__/mergeWschatRefreshedFirstPage.test.ts
     src/modules/app/routing/utils/createWorkspaceRouteObjects.tsx
 
@@ -146,6 +148,7 @@ jobs:
             src/modules/wschat/utils/__tests__/getWschatMailboxStatus.test.ts \
             src/modules/wschat/utils/__tests__/toWschatTimelineThread.test.ts \
             src/modules/wschat/utils/__tests__/mergeWschatRefreshedFirstPage.test.ts \
+            src/modules/wschat/utils/__tests__/fetchWschatMailPagesUntilNew.test.ts \
             src/modules/wschat/hooks/__tests__/useWschatMailSearch.test.ts \
             src/modules/wschat/hooks/__tests__/useWschatMailRefresh.test.ts \
             --config=jest.config.mjs --ci

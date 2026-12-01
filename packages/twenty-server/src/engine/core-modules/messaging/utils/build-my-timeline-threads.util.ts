@@ -18,6 +18,12 @@ export type MyMessageRow = {
   direction: 'INCOMING' | 'OUTGOING';
 };
 
+export type MyThreadStatsRow = {
+  messageThreadId: string;
+  messageCount: number | string;
+  firstSubject: string | null;
+};
+
 export type MyMessageParticipantRow = {
   messageId: string;
   role: MessageParticipantRole;
@@ -108,43 +114,38 @@ export const pickMyTimelineThreadCounterparts = ({
   ];
 };
 
-// Threads in the order of `messageThreadIds`, summarised from the viewer's own messages only
+// Threads in the order of `messageThreadIds`, summarised from the viewer's own messages only:
+// `stats` counts them per thread, `lastMessages` holds the newest one of each
 export const buildMyTimelineThreads = ({
   messageThreadIds,
-  messages,
+  stats,
+  lastMessages,
   participants,
   ownHandles,
   channelByMessageChannelId,
 }: {
   messageThreadIds: string[];
-  messages: MyMessageRow[];
+  stats: MyThreadStatsRow[];
+  lastMessages: MyMessageRow[];
   participants: MyMessageParticipantRow[];
   ownHandles: Set<string>;
   channelByMessageChannelId: Map<string, TimelineThreadChannelDTO>;
 }): MyTimelineThreadDTO[] => {
-  const messagesByThreadId = new Map<string, MyMessageRow[]>();
-
-  for (const message of messages) {
-    const threadMessages = messagesByThreadId.get(message.messageThreadId);
-
-    if (!isDefined(threadMessages)) {
-      messagesByThreadId.set(message.messageThreadId, [message]);
-    } else if (!threadMessages.some(({ id }) => id === message.id)) {
-      threadMessages.push(message);
-    }
-  }
+  const statsByThreadId = new Map(
+    stats.map((row) => [row.messageThreadId, row]),
+  );
+  const lastMessageByThreadId = new Map(
+    lastMessages.map((message) => [message.messageThreadId, message]),
+  );
 
   return messageThreadIds.flatMap((messageThreadId) => {
-    const threadMessages = [
-      ...(messagesByThreadId.get(messageThreadId) ?? []),
-    ].sort((a, b) => toTime(b.receivedAt) - toTime(a.receivedAt));
-    const lastMessage = threadMessages[0];
+    const lastMessage = lastMessageByThreadId.get(messageThreadId);
 
     if (!isDefined(lastMessage)) {
       return [];
     }
 
-    const firstMessage = threadMessages[threadMessages.length - 1];
+    const threadStats = statsByThreadId.get(messageThreadId);
     const counterparts = pickMyTimelineThreadCounterparts({
       participants: participants.filter(
         ({ messageId }) => messageId === lastMessage.id,
@@ -156,12 +157,13 @@ export const buildMyTimelineThreads = ({
     return [
       {
         id: messageThreadId,
-        subject: firstMessage.subject ?? lastMessage.subject ?? '',
+        subject: threadStats?.firstSubject ?? lastMessage.subject ?? '',
         lastMessageBody: toPreview(lastMessage.text),
         lastMessageReceivedAt: new Date(toTime(lastMessage.receivedAt)),
         lastMessageDirection: lastMessage.direction,
         lastMessageIsDraft: lastMessage.isDraft ?? false,
-        numberOfMessagesInThread: threadMessages.length,
+        // COUNT comes back from Postgres as a string
+        numberOfMessagesInThread: Number(threadStats?.messageCount ?? 1),
         counterpart: isDefined(counterparts[0])
           ? toParticipant(counterparts[0])
           : null,

@@ -13,6 +13,8 @@ import { getImapFirstSyncSinceDate } from 'src/modules/messaging/message-import-
 
 type SyncResult = {
   messageUids: number[];
+  // Set when the first-import cut-off applied: the cursor must pass every UID the cut-off skipped
+  cursorFloorUid?: number;
 };
 
 @Injectable()
@@ -29,13 +31,22 @@ export class ImapSyncService {
   ): Promise<SyncResult> {
     this.validateUidValidity(previousCursor, mailboxState, folderPath);
 
+    const since =
+      (previousCursor?.highestUid ?? 0) === 0
+        ? getImapFirstSyncSinceDate(
+            this.twentyConfigService.get('MESSAGING_IMAP_IMPORT_SINCE_DAYS'),
+          )
+        : undefined;
     const messageUids = await this.fetchNewMessageUids(
       client,
       previousCursor,
       mailboxState,
+      since,
     );
 
-    return { messageUids };
+    return since
+      ? { messageUids, cursorFloorUid: mailboxState.maxUid }
+      : { messageUids };
   }
 
   private validateUidValidity(
@@ -62,6 +73,7 @@ export class ImapSyncService {
     client: ImapFlow,
     previousCursor: ImapSyncCursor | null,
     mailboxState: MailboxState,
+    since: Date | undefined,
   ): Promise<number[]> {
     const lastSyncedUid = previousCursor?.highestUid ?? 0;
     const { maxUid } = mailboxState;
@@ -71,12 +83,6 @@ export class ImapSyncService {
     }
 
     const uidRange = `${lastSyncedUid + 1}:${maxUid}`;
-    const since =
-      lastSyncedUid === 0
-        ? getImapFirstSyncSinceDate(
-            this.twentyConfigService.get('MESSAGING_IMAP_IMPORT_SINCE_DAYS'),
-          )
-        : undefined;
     const uids = await client.search(
       { uid: uidRange, ...(since ? { since } : {}) },
       { uid: true },

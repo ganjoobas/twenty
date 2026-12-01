@@ -137,17 +137,19 @@ export class ImapGetMessageListService {
         mailbox,
       );
 
-      const { messageUids } = await this.imapSyncService.syncFolder(
-        client,
-        folderPath,
-        previousCursor,
-        mailboxState,
-      );
+      const { messageUids, cursorFloorUid } =
+        await this.imapSyncService.syncFolder(
+          client,
+          folderPath,
+          previousCursor,
+          mailboxState,
+        );
 
       const nextCursor = createSyncCursor(
         messageUids,
         previousCursor,
         mailboxState,
+        cursorFloorUid,
       );
 
       const messageExternalIds = messageUids

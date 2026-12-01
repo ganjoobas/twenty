@@ -91,23 +91,15 @@ describe('pickMyTimelineThreadCounterparts', () => {
 });
 
 describe('buildMyTimelineThreads', () => {
-  it('should keep the page order, count each own message once and name the person', () => {
+  it('should keep the page order, take counts and the first subject from stats and name the person', () => {
     const threads = buildMyTimelineThreads({
       messageThreadIds: ['thread-b', 'thread-a'],
-      messages: [
+      // COUNT arrives as a string; thread-a has no stats row, as if counted as one
+      stats: [
+        { messageThreadId: 'thread-b', messageCount: '2', firstSubject: 'Old' },
+      ],
+      lastMessages: [
         message({ id: 'a1', messageThreadId: 'thread-a' }),
-        // The same message in two of my mailboxes
-        message({
-          id: 'a1',
-          messageThreadId: 'thread-a',
-          messageChannelId: 'other',
-        }),
-        message({
-          id: 'b1',
-          messageThreadId: 'thread-b',
-          subject: 'Old',
-          receivedAt: '2026-11-01T10:00:00Z',
-        }),
         message({
           id: 'b2',
           messageThreadId: 'thread-b',
@@ -158,7 +150,8 @@ describe('buildMyTimelineThreads', () => {
     expect(
       buildMyTimelineThreads({
         messageThreadIds: ['thread-gone'],
-        messages: [],
+        stats: [],
+        lastMessages: [],
         participants: [],
         ownHandles: OWN_HANDLES,
         channelByMessageChannelId: new Map(),

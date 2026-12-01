@@ -180,7 +180,10 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   - `twenty-config/config-variables.ts` and
     `message-import-manager/drivers/imap/services/imap-sync.service.ts`:
     `MESSAGING_IMAP_IMPORT_SINCE_DAYS`, the first IMAP import limited to the
-    last N days (0: whole history); spec `services/__tests__/imap-sync.service.spec.ts`;
+    last N days (0: whole history); after it the cursor jumps to the folder's
+    highest UID (`imap-get-message-list.service.ts` passes it on,
+    `utils/create-sync-cursor.util.ts` takes it as a floor; unchanged at 0);
+    spec `services/__tests__/imap-sync.service.spec.ts`;
   - front `locales/ru-RU.po`, `locales/en.po` and the compiled
     `locales/generated/ru-RU.ts`, `generated/en.ts`: only the page's new strings
     added (guarded by `wschatRussianCatalogFixes.test.ts`).

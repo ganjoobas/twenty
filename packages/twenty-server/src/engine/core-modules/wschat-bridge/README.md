@@ -921,8 +921,13 @@ getMyTimelineThreads(page: Int!, pageSize: Int!, box: MyTimelineThreadsBox = ALL
   preview, count and counterpart come from own messages only, so a message
   that is only in a colleague's mailbox is not summarised. Opening a thread
   uses upstream's side panel (an owner's thread is always SHARE_EVERYTHING).
-- Newest own message first, page size at most 50; `search`: every word must
-  match the subject, an address or a name of an own message of the thread.
+- Newest own message first (`max_received_at DESC NULLS LAST`, then thread
+  id), page size at most 50; `search`: every word (the first 5) must match
+  the subject, an address or a name of an own message of the thread. Per
+  page, own messages are counted per thread with one GROUP BY and only the
+  last own message of each thread is read (the first 1120 characters).
+  The page counts the pages it fetched and skips forward past a page that
+  only repeats threads already shown; a short page ends the list.
   The page's search box sends it 400 ms after typing stops, within the open tab.
 - The page refreshes its first page when the window regains focus and every
   minute while open and visible (not while a search is being typed), merging
@@ -934,6 +939,9 @@ first sync of an IMAP folder lists only messages of the last N days (IMAP
 `SEARCH SINCE`, by the server's internal date); later syncs are unchanged.
 "First" means nothing imported from that folder yet (no cursor or
 `highestUid` 0), which also covers a full resync after a UIDVALIDITY change.
+After such a first sync the cursor is the folder's highest UID, not the
+highest one imported, so an old-dated message with a higher UID is never
+imported later and an empty window does not make every cycle a first sync.
 0 or unset imports the whole history, as upstream
 (`imap-sync.service.ts`, `utils/get-imap-first-sync-since-date.util.ts`).
 

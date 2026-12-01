@@ -11,8 +11,10 @@ import { type MyTimelineThreadsWithTotalDTO } from 'src/engine/core-modules/mess
 import { type TimelineThreadChannelDTO } from 'src/engine/core-modules/messaging/dtos/timeline-thread-channel.dto';
 import {
   buildMyTimelineThreads,
+  MY_TIMELINE_THREAD_PREVIEW_MAX_LENGTH,
   type MyMessageParticipantRow,
   type MyMessageRow,
+  type MyThreadStatsRow,
 } from 'src/engine/core-modules/messaging/utils/build-my-timeline-threads.util';
 import { ConnectedAccountEntity } from 'src/engine/metadata-modules/connected-account/entities/connected-account.entity';
 import { MessageChannelEntity } from 'src/engine/metadata-modules/message-channel/entities/message-channel.entity';
@@ -23,6 +25,12 @@ import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/ge
 import { type MessageParticipantWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-participant.workspace-entity';
 import { type MessageThreadWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-thread.workspace-entity';
 import { type MessageWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message.workspace-entity';
+
+export const MY_TIMELINE_THREADS_SEARCH_MAX_WORDS = 5;
+
+// Enough for the preview even after leading whitespace and quoted headers collapse
+const MY_TIMELINE_THREAD_TEXT_READ_LENGTH =
+  MY_TIMELINE_THREAD_PREVIEW_MAX_LENGTH * 4;
 
 const MAIL_CHANNEL_TYPES = [
   MessageChannelType.EMAIL,
@@ -80,10 +88,12 @@ export class MyTimelineThreadsService {
       return { totalNumberOfThreads: 0, timelineThreads: [] };
     }
 
+    // Each word is one correlated EXISTS scan, so the rest of a long input is ignored
     const searchWords = (search ?? '')
       .trim()
       .split(/\s+/)
-      .filter(isNonEmptyString);
+      .filter(isNonEmptyString)
+      .slice(0, MY_TIMELINE_THREADS_SEARCH_MAX_WORDS);
 
     return this.workspaceOrmManager.executeInWorkspaceContext(async () => {
       const { totalNumberOfThreads, messageThreadIds } =
@@ -100,18 +110,23 @@ export class MyTimelineThreadsService {
         return { totalNumberOfThreads, timelineThreads: [] };
       }
 
-      const messages = await this.findOwnMessages({
+      const ownMessagesOfPage = {
         messageThreadIds,
         messageChannelIds: ownMailChannels.messageChannelIds,
-      });
+      };
+      const [stats, lastMessages] = await Promise.all([
+        this.findOwnThreadStats(ownMessagesOfPage),
+        this.findOwnLastMessages(ownMessagesOfPage),
+      ]);
 
       return {
         totalNumberOfThreads,
         timelineThreads: buildMyTimelineThreads({
           messageThreadIds,
-          messages,
+          stats,
+          lastMessages,
           participants: await this.findParticipants(
-            this.lastMessageIdsByThread(messages),
+            lastMessages.map(({ id }) => id),
           ),
           ownHandles: ownMailChannels.ownHandles,
           channelByMessageChannelId: ownMailChannels.channelByMessageChannelId,
@@ -258,7 +273,8 @@ export class MyTimelineThreadsService {
     const totalNumberOfThreads = await totalQueryBuilder.getCount();
     const rows = await threadIdsQueryBuilder
       .groupBy('messageThread.id')
-      .orderBy('max_received_at', 'DESC')
+      .orderBy('max_received_at', 'DESC', 'NULLS LAST')
+      .addOrderBy('messageThread.id', 'ASC')
       .offset(offset)
       .limit(pageSize)
       .getRawMany<{ id: string }>();
@@ -345,24 +361,54 @@ export class MyTimelineThreadsService {
     });
   }
 
-  private async findOwnMessages({
+  private async findOwnThreadStats({
+    messageThreadIds,
+    messageChannelIds,
+  }: {
+    messageThreadIds: string[];
+    messageChannelIds: string[];
+  }): Promise<MyThreadStatsRow[]> {
+    return (
+      this.workspaceOrmManager
+        .getRepositoryWithoutPermissionChecks<MessageWorkspaceEntity>('message')
+        .createQueryBuilder('message')
+        .select('message.messageThreadId', 'messageThreadId')
+        // A message in two own mailboxes counts once
+        .addSelect('COUNT(DISTINCT message.id)', 'messageCount')
+        .addSelect(
+          '(ARRAY_AGG(message.subject ORDER BY message.receivedAt ASC NULLS LAST, message.id ASC))[1]',
+          'firstSubject',
+        )
+        .innerJoin('message.messageChannelMessageAssociations', 'association')
+        .andWhere('message.messageThreadId IN (:...messageThreadIds)', {
+          messageThreadIds,
+        })
+        .andWhere('association.messageChannelId IN (:...ownChannelIds)', {
+          ownChannelIds: messageChannelIds,
+        })
+        .groupBy('message.messageThreadId')
+        .getRawMany<MyThreadStatsRow>()
+    );
+  }
+
+  // The newest own message of each thread, the only one whose text is read (and only its start)
+  private async findOwnLastMessages({
     messageThreadIds,
     messageChannelIds,
   }: {
     messageThreadIds: string[];
     messageChannelIds: string[];
   }): Promise<MyMessageRow[]> {
-    const messageRepository =
-      this.workspaceOrmManager.getRepositoryWithoutPermissionChecks<MessageWorkspaceEntity>(
-        'message',
-      );
-
-    return messageRepository
+    return this.workspaceOrmManager
+      .getRepositoryWithoutPermissionChecks<MessageWorkspaceEntity>('message')
       .createQueryBuilder('message')
       .select('message.id', 'id')
       .addSelect('message.messageThreadId', 'messageThreadId')
       .addSelect('message.subject', 'subject')
-      .addSelect('message.text', 'text')
+      .addSelect(
+        `LEFT(message.text, ${MY_TIMELINE_THREAD_TEXT_READ_LENGTH})`,
+        'text',
+      )
       .addSelect('message.receivedAt', 'receivedAt')
       .addSelect('message.isDraft', 'isDraft')
       .addSelect('association.direction', 'direction')
@@ -374,26 +420,11 @@ export class MyTimelineThreadsService {
       .andWhere('association.messageChannelId IN (:...ownChannelIds)', {
         ownChannelIds: messageChannelIds,
       })
-      .orderBy('message.receivedAt', 'DESC')
+      .distinctOn(['message.messageThreadId'])
+      .orderBy('message.messageThreadId', 'ASC')
+      .addOrderBy('message.receivedAt', 'DESC', 'NULLS LAST')
+      .addOrderBy('message.id', 'DESC')
       .getRawMany<MyMessageRow>();
-  }
-
-  private lastMessageIdsByThread(messages: MyMessageRow[]): string[] {
-    const lastMessageIdByThreadId = new Map<string, MyMessageRow>();
-
-    for (const message of messages) {
-      const current = lastMessageIdByThreadId.get(message.messageThreadId);
-
-      if (
-        !isDefined(current) ||
-        new Date(message.receivedAt ?? 0).getTime() >
-          new Date(current.receivedAt ?? 0).getTime()
-      ) {
-        lastMessageIdByThreadId.set(message.messageThreadId, message);
-      }
-    }
-
-    return [...lastMessageIdByThreadId.values()].map(({ id }) => id);
   }
 
   private async findParticipants(
