@@ -275,6 +275,11 @@ const TRANSLATIONS: Record<keyof typeof CATALOGS, Translation[]> = {
       'В тексте есть вставки, которые перевод не сохранит. Уберите их или переведите текст до вставки.',
     ],
     [
+      'wschat.ai',
+      "AI answers are paid from your company's AI balance. Spending — in WSChat: AI → Balance and spending.",
+      'Ответы AI оплачиваются с AI-баланса компании. Расход — в WSChat: AI → Баланс и расход.',
+    ],
+    [
       null,
       'To write, connect a mailbox that can send (SMTP)',
       'Чтобы писать, подключите ящик с отправкой (SMTP)',

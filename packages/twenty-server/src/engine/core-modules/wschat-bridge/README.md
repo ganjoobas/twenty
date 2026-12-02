@@ -171,8 +171,9 @@ Order of work:
    views and roles; the service user becomes the workspace's Admin. Status is
    `ACTIVE` (with billing on, a `CREATED` workspace is reactivated, otherwise
    the onboarding cleaner would delete it after 7 days).
-5. Owned settings, embedding origins, the service user's onboarding cleared,
-   company-admin role created.
+5. Owned settings, the AI chat mode "Smart" (see "AI through WSChat"),
+   embedding origins, the service user's onboarding cleared, company-admin
+   role created.
 6. The `admin` person is added exactly like `PUT …/members` with role `admin`:
    user reused or created, company-admin role, name/locale/theme, e-mail
    verified, onboarding cleared. They land straight in the app via a login
@@ -1828,6 +1829,20 @@ able to meter and bill per company:
   `repair-tool-call`, `ai-generate-text`.
 - openai-compatible providers are built with `includeUsage: true`, so streamed
   answers end with a usage chunk.
+
+Chat mode. Settings → AI → Models picks a tier per use, kept on
+`core.workspace`: `aiChatModelTier` for the AI chat, `aiAgentModelTier` for
+agents; upstream's default for both is `fast`. The chat sends
+`default-<tier>-model` and the registry resolves it through
+`AI_MODELS_DEFAULT_<TIER>` (an empty tier borrows the nearest one, the cheaper
+side first); with "Choose automatically" off, a pinned model of
+`aiModelIdByTier` goes first. A member's own pick in the chat composer
+(browser storage) beats the workspace tier.
+A new bridge workspace gets `aiChatModelTier = smart` once, at creation (owner,
+02.12.2026: on Fast the chat miscounted reports and failed to build a
+dashboard). It is not one of the owned settings: `enforce` never resets it, so
+a company admin (who has the AI settings permission) may switch modes freely.
+Agents keep upstream's default.
 
 Server settings:
 

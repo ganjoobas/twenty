@@ -3134,6 +3134,12 @@ msgstr "AI actions"
 msgid "AI agents"
 msgstr "AI agents"
 
+#. js-lingui-id: /8Yzlv
+#: src/modules/wschat/components/WschatAiChatSpendingHint.tsx
+msgctxt "wschat.ai"
+msgid "AI answers are paid from your company's AI balance. Spending — in WSChat: AI → Balance and spending."
+msgstr "AI answers are paid from your company's AI balance. Spending — in WSChat: AI → Balance and spending."
+
 #. js-lingui-id: FyxBF4
 #: src/modules/settings/applications/constants/ApplicationContentTypeConfigs.ts
 msgid "AI assistants that work for your team"

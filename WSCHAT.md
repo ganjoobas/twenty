@@ -30,6 +30,8 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   services (README, "Starter layout"). Version 2 renames and sets the columns
   of the main conversation and call views while untouched, and appends WSChat
   columns to the main people and company views.
+  A new workspace's AI chat starts on the Smart mode, set once at creation and
+  never by `/enforce` (README, "AI through WSChat").
 - Record visibility (bridge README, "Record visibility"): an ordinary employee
   sees in conversations and calls exactly what WSChat shows him and cannot
   write them, with our own rule; upstream's enterprise row-level permissions
@@ -126,6 +128,13 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
     login link, `/verify` and the other pages are not. One trip per tab every
     2 minutes (`sessionStorage`), so a refusal on the WSChat side shows the
     plain screen instead of a loop.
+- `twenty-front`, AI chat: while a chat has no message yet (not a direct
+  message), one tertiary line under the composer says that AI answers are paid
+  from the company's AI balance and where WSChat shows the spending
+  (`modules/wschat/components/WschatAiChatSpendingHint.tsx`;
+  `ai-chat/composer/components/AiChatEditorSection.tsx`: one import, one line).
+  Front `ru-RU.po`, `en.po` and both compiled catalogs: its one string added
+  (context `wschat.ai`).
 - `twenty-front`: the MCP tab of AI settings and the MCP card of its overview
   are shown only where the server lets assistants in (`SettingsAI.tsx`,
   `modules/wschat/hooks/useWschatAssistantsAllowed.ts`: one request to

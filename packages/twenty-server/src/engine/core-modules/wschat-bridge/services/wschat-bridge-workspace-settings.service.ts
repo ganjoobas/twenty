@@ -29,6 +29,7 @@ export type WschatBridgeWorkspaceCoreFields = Pick<
   | 'isTwoFactorAuthenticationEnforced'
   | 'workspaceDiscoverability'
   | 'defaultRoleId'
+  | 'aiChatModelTier'
 >;
 
 @Injectable()

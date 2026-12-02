@@ -12,6 +12,7 @@ import { type UserEntity } from 'src/engine/core-modules/user/user.entity';
 import { fromUserEntityToFlat } from 'src/engine/core-modules/user/utils/from-user-entity-to-flat.util';
 import { WorkspaceService } from 'src/engine/core-modules/workspace/services/workspace.service';
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
+import { WSCHAT_BRIDGE_NEW_WORKSPACE_AI_CHAT_MODEL_TIER } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-ai-chat-model-tier.constant';
 import { WSCHAT_BRIDGE_ERROR_CODES } from 'src/engine/core-modules/wschat-bridge/constants/wschat-bridge-error-codes.constant';
 import { type WschatBridgeCreateWorkspaceInput } from 'src/engine/core-modules/wschat-bridge/dtos/wschat-bridge-create-workspace.input';
 import { type WschatBridgeCreateWorkspaceResultDTO } from 'src/engine/core-modules/wschat-bridge/dtos/wschat-bridge-workspace.dto';
@@ -334,6 +335,14 @@ export class WschatBridgeWorkspaceCreationService {
     }
 
     await this.workspaceSettingsService.enforceOwnedSettings(workspace.id);
+
+    // At creation only, never by enforce: the company may switch modes itself (README, "AI through WSChat")
+    await this.workspaceSettingsService.updateCoreFields({
+      workspaceId: workspace.id,
+      fields: {
+        aiChatModelTier: WSCHAT_BRIDGE_NEW_WORKSPACE_AI_CHAT_MODEL_TIER,
+      },
+    });
 
     if (embeddingOrigins.length > 0) {
       await this.workspaceSettingsService.setEmbeddingOrigins({
