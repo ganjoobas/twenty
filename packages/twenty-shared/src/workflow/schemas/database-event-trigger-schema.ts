@@ -40,7 +40,7 @@ export const workflowDatabaseEventTriggerSchema = baseTriggerSchema
         .min(0)
         .optional()
         .describe(
-          `Loop protection: how many times this workflow may be started again by its own changes, directly or through other workflows (default ${WSCHAT_WORKFLOW_REPEAT_LIMIT_DEFAULT}, 0 = never). Past it the workflow stops with a failed run. Runs started by people are not counted. Leave it out unless the user names a number; still prefer settings.fields and filter that avoid the loop.`,
+          `Loop protection: how many times this workflow may be started again by its own changes, directly or through other workflows (default ${WSCHAT_WORKFLOW_REPEAT_LIMIT_DEFAULT}, 0 = never). Past it the workflow stops with a failed run; each repeat is seen in the run name, like "↻ 3/10". Runs started by people are not counted. Leave it out unless the user names a number; still prefer settings.fields and filter that avoid the loop.`,
         ),
     }),
   })
