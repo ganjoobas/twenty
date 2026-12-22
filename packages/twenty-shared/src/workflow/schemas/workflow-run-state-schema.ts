@@ -46,4 +46,7 @@ export const workflowRunStateSchema = z.object({
   }),
   stepInfos: workflowRunStateStepInfosSchema,
   workflowRunError: z.any().optional(),
+  wschatRepeat: z
+    .object({ number: z.number(), limit: z.number(), isStopped: z.boolean() })
+    .optional(),
 });

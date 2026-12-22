@@ -275,6 +275,21 @@ const TRANSLATIONS: Record<keyof typeof CATALOGS, Translation[]> = {
       'В тексте есть вставки, которые перевод не сохранит. Уберите их или переведите текст до вставки.',
     ],
     [
+      'wschat.workflow',
+      'Repeats in a row, at most',
+      'Повторов подряд, не больше',
+    ],
+    [
+      'wschat.workflow',
+      'repeat {number} of {limit}',
+      'повтор {number} из {limit}',
+    ],
+    [
+      'wschat.workflow',
+      'stopped, repeat limit reached: {limit}',
+      'остановлен: достигнут предел повторов — {limit}',
+    ],
+    [
       'wschat.ai',
       "AI answers are paid from your company's AI balance. Spending — in WSChat: AI → Balance and spending.",
       'Ответы AI оплачиваются с AI-баланса компании. Расход — в WSChat: AI → Баланс и расход.',

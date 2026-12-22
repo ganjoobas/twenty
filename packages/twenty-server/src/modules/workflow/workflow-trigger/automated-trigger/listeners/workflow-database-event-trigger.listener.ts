@@ -36,6 +36,7 @@ import { type WorkspaceEventBatch } from 'src/engine/workspace-event-emitter/typ
 import { buildApplicationQueueJobScope } from 'src/engine/core-modules/application/utils/build-application-queue-job-scope.util';
 import { filterEventsByUpdatedFields } from 'src/engine/workspace-event-emitter/utils/filter-events-by-updated-fields.util';
 import { isDatabaseEventTriggerListeningToEvent } from 'src/engine/workspace-event-emitter/utils/is-database-event-trigger-listening-to-event.util';
+import { getWschatWorkflowChain } from 'src/engine/core-modules/wschat-bridge/storage/wschat-workflow-chain.storage';
 import { WorkflowMetadataReadService } from 'src/modules/workflow/common/workspace-services/workflow-metadata-read.workspace-service';
 import { evaluateStepFilters } from 'src/modules/workflow/workflow-executor/workflow-actions/filter/utils/evaluate-step-filters.util';
 import {
@@ -415,6 +416,7 @@ export class WorkflowDatabaseEventTriggerListener {
                   eventListener.legacyWorkflowId ?? eventListener.workflowId,
                 ...buildCoreDispatchIds(eventListener),
                 payload: eventPayload,
+                wschatWorkflowChain: getWschatWorkflowChain(),
               },
               jobOptions: {
                 retryLimit: 3,

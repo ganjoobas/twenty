@@ -40,6 +40,36 @@ msgstr "должно быть одно из значений {ratingValues}"
 msgid " per {intervalLabel}"
 msgstr " за {intervalLabel}"
 
+#. js-lingui-id: 3p94Cq
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "Enter a whole number, 0 or more"
+msgstr "Введите целое число от 0"
+
+#. js-lingui-id: TOHbYw
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "How many times the workflow may start itself again, directly or through other workflows. Then it stops. Starts by people are not counted."
+msgstr "Сколько раз процесс может снова запустить сам себя: напрямую или через другие процессы. Потом он остановится. Запуски, начатые людьми, не считаются."
+
+#. js-lingui-id: KrU82D
+#: src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+msgctxt "wschat.workflow"
+msgid "repeat {number} of {limit}"
+msgstr "повтор {number} из {limit}"
+
+#. js-lingui-id: 0thDMg
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "Repeats in a row, at most"
+msgstr "Повторов подряд, не больше"
+
+#. js-lingui-id: fynex9
+#: src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+msgctxt "wschat.workflow"
+msgid "stopped, repeat limit reached: {limit}"
+msgstr "остановлен: достигнут предел повторов — {limit}"
+
 #. js-lingui-id: h47p9L
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowRunStepLogsEmailDetail.tsx
 msgid "—"

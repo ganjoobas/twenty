@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WSCHAT_WORKFLOW_REPEAT_LIMIT_DEFAULT } from '../constants/WschatWorkflowRepeatLimitDefault';
 import { baseTriggerSchema } from './base-trigger-schema';
 import { stepFilterGroupSchema } from './step-filter-group-schema';
 import { stepFilterSchema } from './step-filter-schema';
@@ -32,6 +33,14 @@ export const workflowDatabaseEventTriggerSchema = baseTriggerSchema
         .optional()
         .describe(
           'Optional condition evaluated against the triggering record. The workflow only runs when the record matches; non-matching events are skipped before a run is created.',
+        ),
+      wschatRepeatLimit: z
+        .number()
+        .int()
+        .min(0)
+        .optional()
+        .describe(
+          `Loop protection: how many times this workflow may be started again by its own changes, directly or through other workflows (default ${WSCHAT_WORKFLOW_REPEAT_LIMIT_DEFAULT}, 0 = never). Past it the workflow stops with a failed run. Runs started by people are not counted. Leave it out unless the user names a number; still prefer settings.fields and filter that avoid the loop.`,
         ),
     }),
   })

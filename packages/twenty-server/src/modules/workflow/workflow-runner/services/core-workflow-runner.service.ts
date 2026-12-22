@@ -10,6 +10,7 @@ import { MessageQueueException } from 'src/engine/core-modules/message-queue/mes
 import { MessageQueueService } from 'src/engine/core-modules/message-queue/services/message-queue.service';
 import { WorkflowCoreSyncService } from 'src/engine/core-modules/workflow/services/workflow-core-sync.service';
 import { CoreWorkflowTriggerService } from 'src/engine/core-modules/workflow/services/core-workflow-trigger.service';
+import { type WschatWorkflowRepeat } from 'src/engine/core-modules/wschat-bridge/types/wschat-workflow-repeat.type';
 import { WorkflowRunStatus } from 'src/modules/workflow/common/standard-objects/workflow-run.workspace-entity';
 import { buildWorkflowRunCreatedBy } from 'src/modules/workflow/workflow-executor/utils/build-workflow-run-created-by.util';
 import {
@@ -42,12 +43,14 @@ export class CoreWorkflowRunnerService {
     payload,
     source,
     workflowRunId,
+    wschatRepeat,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
     payload: object;
     source: ActorMetadata;
     workflowRunId?: string;
+    wschatRepeat?: WschatWorkflowRepeat;
   }) {
     const { workflow, workflowVersion, trigger, steps } =
       await this.resolveRunDefinition({ workspaceId, coreWorkflowVersionId });
@@ -77,6 +80,7 @@ export class CoreWorkflowRunnerService {
         status: WorkflowRunStatus.ENQUEUED,
         triggerPayload: payload,
         workspaceId,
+        wschatRepeat,
       });
 
     try {
@@ -113,12 +117,14 @@ export class CoreWorkflowRunnerService {
     payload,
     source,
     error,
+    wschatRepeat,
   }: {
     workspaceId: string;
     coreWorkflowVersionId: string;
     payload: object;
     source: ActorMetadata;
     error: string;
+    wschatRepeat?: WschatWorkflowRepeat;
   }): Promise<string> {
     const { workflow, workflowVersion, trigger, steps } =
       await this.resolveRunDefinition({ workspaceId, coreWorkflowVersionId });
@@ -138,6 +144,7 @@ export class CoreWorkflowRunnerService {
       error,
       workspaceId,
       shouldSkipEventEmission: true,
+      wschatRepeat,
     });
   }
 

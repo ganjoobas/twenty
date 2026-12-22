@@ -81,6 +81,20 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   `tool-execution-context.type.ts`, `http-egress-request.type.ts` (limits),
   `http-tool.ts` and `execute-http-egress-request.util.ts`. Specs:
   `http-request.workflow-action.spec.ts`, `execute-http-egress-request.util.spec.ts`.
+- Workflow repeat limit (bridge README, "Workflow repeats"): a workflow that
+  keeps starting itself stops after N repeats, N set in the record trigger
+  (10 by default). Upstream edits:
+  - `twenty-shared/src/workflow`: `wschatRepeatLimit` in
+    `schemas/database-event-trigger-schema.ts` (its description is what the AI
+    chat knows), `wschatRepeat` in `schemas/workflow-run-state-schema.ts`;
+  - `twenty-server/src/modules/workflow`: the listener
+    `workflow-database-event-trigger.listener.ts` (one line),
+    `workflow-trigger.job.ts` (the check), `core-workflow-runner.service.ts` and
+    `workflow-run.workspace-service.ts` (store it, name of the run),
+    `workflow-executor.workspace-service.ts` (wraps `executeStep`), two types;
+  - `twenty-front/src/modules/workflow`: `WorkflowEditTriggerDatabaseEventForm.tsx`
+    (our input), `WorkflowRunVisualizer.tsx` and `WorkflowRunDiagramCanvas.tsx`
+    (the status tag); front catalogs: 5 strings, context `wschat.workflow`.
 - `twenty-front`: links in LINKS fields (`LinksFieldDisplay.tsx`) and the
   cell's "open link" button (`useGetSecondaryFieldButton.ts`) are handed to
   the page embedding the CRM instead of opening a new tab, see below

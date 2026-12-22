@@ -35,6 +35,36 @@ msgstr " must be one of {ratingValues} values"
 msgid " per {intervalLabel}"
 msgstr " per {intervalLabel}"
 
+#. js-lingui-id: 3p94Cq
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "Enter a whole number, 0 or more"
+msgstr "Enter a whole number, 0 or more"
+
+#. js-lingui-id: TOHbYw
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "How many times the workflow may start itself again, directly or through other workflows. Then it stops. Starts by people are not counted."
+msgstr "How many times the workflow may start itself again, directly or through other workflows. Then it stops. Starts by people are not counted."
+
+#. js-lingui-id: KrU82D
+#: src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+msgctxt "wschat.workflow"
+msgid "repeat {number} of {limit}"
+msgstr "repeat {number} of {limit}"
+
+#. js-lingui-id: 0thDMg
+#: src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+msgctxt "wschat.workflow"
+msgid "Repeats in a row, at most"
+msgstr "Repeats in a row, at most"
+
+#. js-lingui-id: fynex9
+#: src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+msgctxt "wschat.workflow"
+msgid "stopped, repeat limit reached: {limit}"
+msgstr "stopped, repeat limit reached: {limit}"
+
 #. js-lingui-id: h47p9L
 #: src/modules/workflow/workflow-steps/workflow-actions/components/WorkflowRunStepLogsEmailDetail.tsx
 msgid "—"

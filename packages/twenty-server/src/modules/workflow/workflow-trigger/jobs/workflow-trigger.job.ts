@@ -9,6 +9,8 @@ import { MessageQueue } from 'src/engine/core-modules/message-queue/message-queu
 import { WorkflowVersionStatus as CoreWorkflowVersionStatus } from 'src/engine/core-modules/workflow/entities/workflow-version.entity';
 import { WorkflowCoreSyncService } from 'src/engine/core-modules/workflow/services/workflow-core-sync.service';
 import { CoreWorkflowTriggerService } from 'src/engine/core-modules/workflow/services/core-workflow-trigger.service';
+import { type WschatWorkflowChain } from 'src/engine/core-modules/wschat-bridge/types/wschat-workflow-repeat.type';
+import { resolveWschatWorkflowRepeat } from 'src/engine/core-modules/wschat-bridge/utils/resolve-wschat-workflow-repeat.util';
 import { CoreWorkflowRunnerService } from 'src/modules/workflow/workflow-runner/services/core-workflow-runner.service';
 import { buildWorkflowRunSource } from 'src/modules/workflow/workflow-trigger/utils/build-workflow-run-source.util';
 import {
@@ -20,6 +22,7 @@ export type WorkflowTriggerJobData = {
   workspaceId: string;
   workflowId: string;
   payload: object;
+  wschatWorkflowChain?: WschatWorkflowChain;
 } & QueuedWorkflowTriggerDispatchIds;
 
 @Processor({ queueName: MessageQueue.workflowQueue, scope: Scope.REQUEST })
@@ -43,6 +46,7 @@ export class WorkflowTriggerJob {
         coreWorkflowVersionId: dispatchMode.coreWorkflowVersionId,
         workspaceWorkflowVersionId: dispatchMode.workspaceWorkflowVersionId,
         payload: data.payload,
+        wschatWorkflowChain: data.wschatWorkflowChain,
       });
     }
 
@@ -55,12 +59,14 @@ export class WorkflowTriggerJob {
     coreWorkflowVersionId,
     workspaceWorkflowVersionId,
     payload,
+    wschatWorkflowChain,
   }: {
     workflowId: string;
     workspaceId: string;
     coreWorkflowVersionId: string;
     workspaceWorkflowVersionId?: string;
     payload: object;
+    wschatWorkflowChain?: WschatWorkflowChain;
   }): Promise<void> {
     const coreWorkflowVersion =
       await this.coreWorkflowTriggerService.findCoreVersionById(
@@ -106,12 +112,28 @@ export class WorkflowTriggerJob {
       return;
     }
 
-    await this.coreWorkflowRunnerService.run({
+    const wschatRepeat = resolveWschatWorkflowRepeat({
+      chain: wschatWorkflowChain,
+      workflowId: coreWorkflow.id,
+      trigger: coreWorkflowVersion.triggers?.[0],
+    });
+    const run = {
       workspaceId,
       coreWorkflowVersionId,
       payload,
       source: buildWorkflowRunSource(coreWorkflow.name),
-    });
+      wschatRepeat,
+    };
+
+    if (wschatRepeat.isStopped) {
+      await this.coreWorkflowRunnerService.createFailedRun({
+        ...run,
+        error: `Workflow stopped: it kept starting itself again and reached the limit of ${wschatRepeat.limit} repeats.`,
+      });
+      return;
+    }
+
+    await this.coreWorkflowRunnerService.run(run);
   }
 
   private async handleLegacyDispatch(
@@ -143,6 +165,7 @@ export class WorkflowTriggerJob {
       coreWorkflowVersionId,
       workspaceWorkflowVersionId: data.workspaceWorkflowVersionId ?? undefined,
       payload: data.payload,
+      wschatWorkflowChain: data.wschatWorkflowChain,
     });
   }
 

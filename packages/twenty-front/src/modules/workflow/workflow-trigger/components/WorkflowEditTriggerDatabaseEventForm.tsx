@@ -10,6 +10,7 @@ import { WorkflowStepBody } from '@/workflow/workflow-steps/components/WorkflowS
 import { WorkflowStepFooter } from '@/workflow/workflow-steps/components/WorkflowStepFooter';
 import { WorkflowStepFilterBuilder } from '@/workflow/workflow-steps/filters/components/WorkflowStepFilterBuilder';
 import { type FilterSettings } from '@/workflow/workflow-steps/filters/types/FilterSettings';
+import { WschatWorkflowRepeatLimitInput } from '@/wschat/components/WschatWorkflowRepeatLimitInput';
 import { useLingui } from '@lingui/react/macro';
 import { isDefined } from 'twenty-shared/utils';
 import { TRIGGER_STEP_ID } from 'twenty-shared/workflow';
@@ -97,6 +98,17 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
     });
   };
 
+  const handleRepeatLimitChange = (wschatRepeatLimit: number) => {
+    if (triggerOptions.readonly === true) {
+      return;
+    }
+
+    triggerOptions.onTriggerUpdate({
+      ...trigger,
+      settings: { ...trigger.settings, wschatRepeatLimit },
+    });
+  };
+
   return (
     <>
       <WorkflowStepBody>
@@ -137,6 +149,11 @@ export const WorkflowEditTriggerDatabaseEventForm = ({
             onFilterSettingsUpdate={handleFilterSettingsUpdate}
           />
         )}
+        <WschatWorkflowRepeatLimitInput
+          value={trigger.settings.wschatRepeatLimit}
+          onChange={handleRepeatLimitChange}
+          readonly={triggerOptions.readonly}
+        />
       </WorkflowStepBody>
       {!triggerOptions.readonly && (
         <WorkflowStepFooter stepId={TRIGGER_STEP_ID} />

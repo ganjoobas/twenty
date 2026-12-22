@@ -13,6 +13,7 @@ import { AgentRunSuspensionService } from 'src/engine/metadata-modules/ai/ai-age
 import { PermissionsException } from 'src/engine/permissions/permissions.exception';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
+import { type WschatWorkflowRepeat } from 'src/engine/core-modules/wschat-bridge/types/wschat-workflow-repeat.type';
 import {
   WorkflowRunStatus,
   type WorkflowRunState,
@@ -54,6 +55,7 @@ export class WorkflowRunWorkspaceService {
     error,
     workspaceId,
     shouldSkipEventEmission = false,
+    wschatRepeat,
   }: {
     coreWorkflowId: string;
     coreWorkflowVersionId: string;
@@ -67,6 +69,7 @@ export class WorkflowRunWorkspaceService {
     error?: string;
     workspaceId: string;
     shouldSkipEventEmission?: boolean;
+    wschatRepeat?: WschatWorkflowRepeat;
   }) {
     const authContext = buildSystemAuthContext(workspaceId);
 
@@ -93,13 +96,18 @@ export class WorkflowRunWorkspaceService {
 
       await workflowRunRepository.insert({
         id,
-        name: `#${workflowRunCount + 1} - ${workflowName ?? 'Workflow'}`,
+        name: `#${workflowRunCount + 1} - ${workflowName ?? 'Workflow'}${isDefined(wschatRepeat) && wschatRepeat.number > 0 ? ` ↻ ${wschatRepeat.number}/${wschatRepeat.limit}` : ''}`,
         coreWorkflowId,
         coreWorkflowVersionId,
         createdBy,
         status,
         position,
-        state: this.getInitState({ trigger, steps }, triggerPayload, error),
+        state: this.getInitState(
+          { trigger, steps },
+          triggerPayload,
+          error,
+          wschatRepeat,
+        ),
         enqueuedAt: status === WorkflowRunStatus.ENQUEUED ? new Date() : null,
       });
 
@@ -611,6 +619,7 @@ export class WorkflowRunWorkspaceService {
     },
     triggerPayload: object,
     error?: string,
+    wschatRepeat?: WschatWorkflowRepeat,
   ): WorkflowRunState | undefined {
     if (
       !isDefined(workflowVersion.trigger) ||
@@ -634,6 +643,7 @@ export class WorkflowRunWorkspaceService {
         ),
       },
       workflowRunError: error,
+      wschatRepeat,
     };
   }
 

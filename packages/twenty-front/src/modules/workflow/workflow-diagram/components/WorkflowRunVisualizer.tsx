@@ -21,5 +21,10 @@ export const WorkflowRunVisualizer = ({
     return null;
   }
 
-  return <WorkflowRunDiagramCanvas workflowRunStatus={workflowRun.status} />;
+  return (
+    <WorkflowRunDiagramCanvas
+      workflowRunStatus={workflowRun.status}
+      wschatRepeat={workflowRun.state?.wschatRepeat}
+    />
+  );
 };

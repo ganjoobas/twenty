@@ -6,6 +6,7 @@ import {
   type WorkflowRunStepLogs,
 } from 'twenty-shared/workflow';
 
+import { type WschatWorkflowRepeat } from 'src/engine/core-modules/wschat-bridge/types/wschat-workflow-repeat.type';
 import { BaseWorkspaceEntity } from 'src/engine/twenty-orm/base.workspace-entity';
 import { type EntityRelation } from 'src/engine/workspace-manager/workspace-migration/types/entity-relation.interface';
 import { type TimelineActivityWorkspaceEntity } from 'src/modules/timeline/standard-objects/timeline-activity.workspace-entity';
@@ -48,6 +49,7 @@ export type WorkflowRunState = {
   };
   stepInfos: WorkflowRunStepInfos;
   workflowRunError?: string;
+  wschatRepeat?: WschatWorkflowRepeat;
 };
 
 export class WorkflowRunWorkspaceEntity extends BaseWorkspaceEntity {

@@ -1471,6 +1471,23 @@ Hazards: there is no silent mode, so without the `wschatImported` filter a bulk
 load fires one run per matching record; and a workflow that updates a field its
 own trigger watches re-triggers itself.
 
+## Workflow repeats
+
+A workflow started by a record event may be started again by its own changes,
+directly or through other workflows. Each run keeps in `state.wschatRepeat` how
+many times every workflow already ran in its chain. While a step executes, that
+chain is held in `storage/wschat-workflow-chain.storage.ts`, so the record events
+it causes carry it to the next start (`WorkflowTriggerJobData.wschatWorkflowChain`).
+
+`utils/resolve-wschat-workflow-repeat.util.ts` compares the count with the
+trigger's `settings.wschatRepeatLimit` (default 10, 0: never again). Past it no
+run starts: one failed run is recorded and the chain ends. A start by a person, a
+schedule or a webhook begins a new chain. The run's name ends with `↻ 3/10`, its
+page says it in words.
+
+Not followed: changes that come back from outside (HTTP step, WSChat, webhook)
+and those an AI agent step makes, as its agent runs in a job of its own.
+
 ## WSChat token
 
 The token lives in one `core.keyValuePair` row per workspace (type

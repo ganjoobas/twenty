@@ -80,6 +80,12 @@ env:
     src/modules/wschat/components/WschatAiChatSpendingHint.tsx
     src/modules/wschat/components/__tests__/WschatAiChatSpendingHint.test.tsx
     src/modules/ai-chat/composer/components/AiChatEditorSection.tsx
+    src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
+    src/modules/wschat/components/__tests__/WschatWorkflowRepeatLimitInput.test.tsx
+    src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+    src/modules/workflow/workflow-trigger/components/WorkflowEditTriggerDatabaseEventForm.tsx
+    src/modules/workflow/workflow-diagram/components/WorkflowRunDiagramCanvas.tsx
+    src/modules/workflow/workflow-diagram/components/WorkflowRunVisualizer.tsx
 
 jobs:
   check:
@@ -111,6 +117,8 @@ jobs:
             src/engine/subscriptions \
             src/engine/api/common \
             src/modules/workflow/workflow-executor/workflow-actions/http-request \
+            src/modules/workflow/workflow-trigger \
+            src/modules/workflow/workflow-runner \
             src/engine/core-modules/tool/tools/http-tool \
             src/engine/core-modules/messaging \
             src/modules/messaging/message-import-manager/drivers/imap \
@@ -155,6 +163,7 @@ jobs:
             src/modules/wschat/hooks/__tests__/useWschatMailSearch.test.ts \
             src/modules/wschat/hooks/__tests__/useWschatMailRefresh.test.ts \
             src/modules/wschat/components/__tests__/WschatAiChatSpendingHint.test.tsx \
+            src/modules/wschat/components/__tests__/WschatWorkflowRepeatLimitInput.test.tsx \
             --config=jest.config.mjs --ci
 
       - name: Lint (front, fork files)

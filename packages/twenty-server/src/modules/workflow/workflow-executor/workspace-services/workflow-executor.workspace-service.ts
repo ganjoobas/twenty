@@ -10,6 +10,7 @@ import {
   WorkflowRunStepInfos,
 } from 'twenty-shared/workflow';
 
+import { runInWschatWorkflowChain } from 'src/engine/core-modules/wschat-bridge/storage/wschat-workflow-chain.storage';
 import {
   WorkflowStepExecutorException,
   WorkflowStepExecutorExceptionCode,
@@ -175,15 +176,19 @@ export class WorkflowExecutorWorkspaceService {
     ) {
       actionOutput =
         awaitedActionOutput ??
-        (await this.executeStep({
-          step: stepToExecute,
-          steps,
-          stepInfos,
-          workflowRunId,
-          workspaceId,
-          billingSpenders,
-          runApplicationId: workflow.applicationId,
-        }));
+        (await runInWschatWorkflowChain(
+          workflowRun.state.wschatRepeat?.chain,
+          () =>
+            this.executeStep({
+              step: stepToExecute,
+              steps,
+              stepInfos,
+              workflowRunId,
+              workspaceId,
+              billingSpenders,
+              runApplicationId: workflow.applicationId,
+            }),
+        ));
 
       if (isDefined(actionOutput.error) && !actionOutput.isUserError) {
         const canRetryStep = stepHasRetryAttemptsLeft({
