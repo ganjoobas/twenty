@@ -83,6 +83,8 @@ env:
     src/modules/wschat/components/WschatWorkflowRepeatLimitInput.tsx
     src/modules/wschat/components/__tests__/WschatWorkflowRepeatLimitInput.test.tsx
     src/modules/wschat/utils/getWschatWorkflowRepeatText.ts
+    src/modules/wschat/utils/getWschatWorkflowErrorText.ts
+    src/modules/object-core/workflows/components/CoreWorkflowRecentFailedRuns.tsx
     src/modules/workflow/workflow-trigger/components/WorkflowEditTriggerDatabaseEventForm.tsx
     src/modules/workflow/workflow-diagram/components/WorkflowRunDiagramCanvas.tsx
     src/modules/workflow/workflow-diagram/components/WorkflowRunVisualizer.tsx

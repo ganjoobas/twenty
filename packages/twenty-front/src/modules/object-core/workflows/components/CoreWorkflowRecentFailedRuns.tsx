@@ -23,6 +23,7 @@ import { TableCell } from '@/ui/layout/table/components/TableCell';
 import { TableHeader } from '@/ui/layout/table/components/TableHeader';
 import { TableHeaderText } from '@/ui/layout/table/components/TableHeaderText';
 import { TableRow } from '@/ui/layout/table/components/TableRow';
+import { getWschatWorkflowErrorText } from '@/wschat/utils/getWschatWorkflowErrorText';
 import { type CoreWorkflowRunInsights } from '@/object-core/workflows/types/CoreWorkflowRunInsights';
 
 type FailedRun = CoreWorkflowRunInsights['recentFailedRuns'][number];
@@ -97,7 +98,9 @@ export const CoreWorkflowRecentFailedRuns = ({
                 overflow="hidden"
                 color={themeCssVariables.font.color.secondary}
               >
-                <OverflowingTextWithTooltip text={failedRun.errorMessage} />
+                <OverflowingTextWithTooltip
+                  text={getWschatWorkflowErrorText(failedRun.errorMessage)}
+                />
               </TableCell>
             </CoreObjectTableRow>
           );

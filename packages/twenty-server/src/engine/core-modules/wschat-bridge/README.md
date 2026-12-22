@@ -1482,8 +1482,8 @@ it causes carry it to the next start (`WorkflowTriggerJobData.wschatWorkflowChai
 `utils/resolve-wschat-workflow-repeat.util.ts` compares the count with the
 trigger's `settings.wschatRepeatLimit` (default 10, 0: never again). Past it no
 run starts: one failed run is recorded and the chain ends. A start by a person, a
-schedule or a webhook begins a new chain. The run's name ends with `↻ 3/10`, its
-page says it in words.
+schedule or a webhook begins a new chain. The run's name starts with `#7 ↻ 3/10`,
+its page says it in words.
 
 Not followed: changes that come back from outside (HTTP step, WSChat, webhook)
 and those an AI agent step makes, as its agent runs in a job of its own.

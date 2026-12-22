@@ -66,7 +66,9 @@ describe('WorkflowTriggerJob repeat limit', () => {
     expect(runner.createFailedRun).toHaveBeenCalledTimes(1);
     expect(runner.createFailedRun).toHaveBeenCalledWith(
       expect.objectContaining({
-        error: expect.stringContaining('limit of 2 repeats'),
+        // The front words this text (getWschatWorkflowErrorText.ts)
+        error:
+          'Workflow stopped: it kept starting itself again and reached the limit of 2 repeats.',
         wschatRepeat: expect.objectContaining({ number: 2, isStopped: true }),
       }),
     );

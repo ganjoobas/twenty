@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { WschatWorkflowRepeatLimitInput } from '@/wschat/components/WschatWorkflowRepeatLimitInput';
+import { getWschatWorkflowErrorText } from '@/wschat/utils/getWschatWorkflowErrorText';
 import { getWschatWorkflowRepeatText } from '@/wschat/utils/getWschatWorkflowRepeatText';
 import { messages as russianMessages } from '~/locales/generated/ru-RU';
 
@@ -61,5 +62,19 @@ describe('getWschatWorkflowRepeatText', () => {
     ],
   ])('%j reads «%s»', (repeat, text) => {
     expect(getWschatWorkflowRepeatText(repeat)).toBe(text);
+  });
+});
+
+describe('getWschatWorkflowErrorText', () => {
+  it('words the repeat limit in the viewer’s language', () => {
+    expect(
+      getWschatWorkflowErrorText(
+        'Workflow stopped: it kept starting itself again and reached the limit of 2 repeats.',
+      ),
+    ).toBe('Остановлен: достигнут предел повторов — 2');
+  });
+
+  it.each(['Record not found', null])('keeps %s', (error) => {
+    expect(getWschatWorkflowErrorText(error)).toBe(error);
   });
 });

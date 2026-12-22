@@ -96,7 +96,7 @@ export class WorkflowRunWorkspaceService {
 
       await workflowRunRepository.insert({
         id,
-        name: `#${workflowRunCount + 1} - ${workflowName ?? 'Workflow'}${isDefined(wschatRepeat) && wschatRepeat.number > 0 ? ` ↻ ${wschatRepeat.number}/${wschatRepeat.limit}` : ''}`,
+        name: `#${workflowRunCount + 1}${isDefined(wschatRepeat) && wschatRepeat.number > 0 ? ` ↻ ${wschatRepeat.number}/${wschatRepeat.limit}` : ''} - ${workflowName ?? 'Workflow'}`,
         coreWorkflowId,
         coreWorkflowVersionId,
         createdBy,

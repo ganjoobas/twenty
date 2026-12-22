@@ -94,7 +94,8 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
     `workflow-executor.workspace-service.ts` (wraps `executeStep`), two types;
   - `twenty-front/src/modules/workflow`: `WorkflowEditTriggerDatabaseEventForm.tsx`
     (our input), `WorkflowRunVisualizer.tsx` and `WorkflowRunDiagramCanvas.tsx`
-    (the status tag); front catalogs: 5 strings, context `wschat.workflow`.
+    (the status tag), `object-core/workflows/components/CoreWorkflowRecentFailedRuns.tsx`
+    (the reason in the viewer's language); front catalogs: 5 strings, context `wschat.workflow`.
 - `twenty-front`: links in LINKS fields (`LinksFieldDisplay.tsx`) and the
   cell's "open link" button (`useGetSecondaryFieldButton.ts`) are handed to
   the page embedding the CRM instead of opening a new tab, see below
