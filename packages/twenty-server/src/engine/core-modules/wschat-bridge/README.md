@@ -1562,6 +1562,9 @@ is refused; a save whose cache refresh failed after commit counts as done.
   reaches the CRM 25-60 s after the first message, so `lastMessageFrom` may
   already be the robot: "a client started it" is `IS ["CLIENT","ROBOT"]`, and
   a new client is `isNewClient IS true`. The message guard above stays strict.
+- The model sometimes escapes a list value twice (`[\"A\"]`); such a filter
+  never matches. `stepFilterSchema` in twenty-shared refuses it, so the save
+  fails with a message the model can act on.
 - The CRM gets no message text: the description tells the model to say that
   no step can react to what a client wrote, and to leave the workflow a draft.
 
