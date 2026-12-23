@@ -18,7 +18,7 @@ export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION_KEY =
   'WSCHAT_STARTER_LAYOUT_VERSION';
 
 // Raise it with new views tagged with the new number; a workspace only gets views newer than what it has
-export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 9;
+export const WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION = 10;
 
 // Version that switches off upstream's sample workflows (WschatBridgeSampleWorkflowsService)
 export const WSCHAT_BRIDGE_SAMPLE_WORKFLOWS_LAYOUT_VERSION = 3;
@@ -325,5 +325,15 @@ export const WSCHAT_BRIDGE_INDEX_VIEWS: WschatBridgeIndexViewDefinition[] = [
     view: 'starter',
     viewUniversalIdentifier: 'de8e64a7-4248-4dd1-a6ca-b7e803a16238',
     fieldNames: ['wschatShow'],
+  },
+  // Which number, account or website the client wrote to
+  {
+    version: 10,
+    reportName: 'wschatConversation.source',
+    objectUniversalIdentifier:
+      WSCHAT_BRIDGE_CONVERSATION_OBJECT.universalIdentifier,
+    mode: 'append',
+    view: 'initial',
+    fieldNames: ['source'],
   },
 ];

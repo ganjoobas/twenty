@@ -32,7 +32,11 @@ export type WschatBridgeOptionDefinition = {
 };
 
 // Per-company option lists kept in sync by PUT …/dictionaries
-export const WSCHAT_BRIDGE_DICTIONARIES = ['outcomes', 'taskTypes'] as const;
+export const WSCHAT_BRIDGE_DICTIONARIES = [
+  'outcomes',
+  'taskTypes',
+  'sources',
+] as const;
 
 export type WschatBridgeDictionary =
   (typeof WSCHAT_BRIDGE_DICTIONARIES)[number];
@@ -462,6 +466,20 @@ export const WSCHAT_BRIDGE_FIELDS: WschatBridgeFieldDefinition[] = [
       label: { en: 'Channel', ru: 'Канал' },
     },
     ALL_CHANNELS,
+  ),
+  managedSelect(
+    {
+      objectUniversalIdentifier: CONVERSATION,
+      universalIdentifier: '2fbe96de-e432-45d7-ad7a-4706fbb57981',
+      name: 'source',
+      icon: 'IconPlug',
+      label: { en: 'Source', ru: 'Источник' },
+      description: {
+        en: 'The connection the client wrote to: a certain WhatsApp number, account or website. Channel tells only its kind',
+        ru: 'Куда написал клиент: конкретный номер WhatsApp, аккаунт или сайт. «Канал» говорит только вид',
+      },
+    },
+    'sources',
   ),
   field({
     objectUniversalIdentifier: CONVERSATION,

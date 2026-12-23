@@ -50,6 +50,13 @@ export class WschatBridgeDictionariesInput {
   @Type(() => WschatBridgeDictionaryItemInput)
   taskTypes?: WschatBridgeDictionaryItemInput[];
 
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @ValidateNested({ each: true })
+  @Type(() => WschatBridgeDictionaryItemInput)
+  sources?: WschatBridgeDictionaryItemInput[];
+
   // Language of the archive suffix only; labels themselves come as sent
   @IsOptional()
   @IsIn([...WSCHAT_BRIDGE_LOCALES])

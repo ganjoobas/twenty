@@ -17,8 +17,8 @@ This repository is upstream [Twenty](https://github.com/twentyhq/twenty) at tag
   API keys are issued only through the bridge, with a records-only role.
   The bridge also adds WSChat's fields and objects (conversations, calls) to
   each workspace and issues WSChat its own records-API key.
-  Closed lists are SELECT fields for workflow filters; outcome and task-type
-  options are kept per company through `PUT …/dictionaries`.
+  Closed lists are SELECT fields for workflow filters; outcome, task-type and
+  source (which number or website the client wrote to) options are kept per company through `PUT …/dictionaries`.
   External assistants (MCP, OAuth, `authorizeApp`) are closed unless WSChat
   allows them for the workspace; the module binds its own middleware and a
   global guard for that, no upstream file is edited (README, "External

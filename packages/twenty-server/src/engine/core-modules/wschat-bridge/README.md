@@ -630,6 +630,7 @@ rejects any other value. Channel values (`ch`): `WHATSAPP`, `WHATSAPP_BUSINESS`,
 | company | `wschatImported` | BOOLEAN, default `false`, not null | |
 | wschatConversation | `wschatConversationId` (unique), `outcomeNote` | TEXT | |
 | wschatConversation | `channel` | SELECT | ch |
+| wschatConversation | `source` | SELECT, per company | dictionary `sources` |
 | wschatConversation | `state` | SELECT | `OPEN`, `CLOSED` |
 | wschatConversation | `outcome` | SELECT, per company | dictionary `outcomes` |
 | wschatConversation | `outcomeTone` | SELECT | `SUCCESS`, `REFUSAL`, `POSTPONED`, `JUNK` |
@@ -716,13 +717,16 @@ all objects (role-level switches), which covers custom objects too.
 {
   "outcomes": [{ "key": "SOLD", "label": "Продано", "color": "green" }, { "key": "OLD_REASON", "label": "Старое", "archived": true }],
   "taskTypes": [{ "key": "CALL_BACK", "label": "Перезвонить" }],
+  "sources": [{ "key": "C_101", "label": "WhatsApp · 778443300" }],
   "locale": "ru"
 }
 ```
 
 Each list is optional and independent; WSChat sends the full current list.
 `outcomes` is applied to both `wschatConversation.outcome` and
-`wschatCall.outcome`, `taskTypes` to `task.wschatType`.
+`wschatCall.outcome`, `taskTypes` to `task.wschatType`, `sources` (the
+company's channel connections; a disconnected one is archived) to
+`wschatConversation.source`.
 
 - `key` = option value: UPPER_SNAKE_CASE (`^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$`, no
   double underscore), at most 63 characters, not `NOT_SET`, unique in the list.
@@ -834,6 +838,7 @@ view. Standard objects have only the INDEX table.
 | 2 | company | INDEX | wschatPhones, wschatUrl appended, same rule |
 | 5 | wschatConversation | initial | renamed All conversations / Все обращения, moved to position 0; columns name, person, channel, state, outcome, responsible, lastMessageAt, lastMessageFrom, startedAt, wschatUrl, the others hidden after them |
 | 6 | task | INDEX, and our "By type" board | `wschatShow` appended, same rule as version 2 |
+| 10 | wschatConversation | initial | `source` appended, same rule as version 2 |
 | 5 | wschatCall | initial | renamed All calls / Все звонки, position 0; columns name, person, direction, status, channel, startedAt, durationSeconds, answeredBy, outcome, summary, wschatUrl |
 
 - Version 2 used to rename and reshape the INDEX views of conversations and
@@ -1551,6 +1556,9 @@ is refused; a save whose cache refresh failed after commit counts as done.
   holds the rules, is in front of the model on every turn; the standard
   `workflow-building` skill is not edited, since skill rows of existing
   workspaces change only through an upgrade command.
+- The description also tells the model how to pick a certain number or website
+  (`source`, option values from `get_field_metadata`) and what `created` means
+  for a conversation; it is in front of the model for any workflow.
 - The CRM gets no message text: the description tells the model to say that
   no step can react to what a client wrote, and to leave the workflow a draft.
 

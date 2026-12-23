@@ -186,6 +186,7 @@ describe('WschatBridgeStarterLayoutService', () => {
       'wschatCall.main',
       'task.index',
       'task.byType.show',
+      'wschatConversation.source',
     ]);
     expect(result.starterLayoutChanged).toEqual([
       'wschatConversation.index',
@@ -193,6 +194,7 @@ describe('WschatBridgeStarterLayoutService', () => {
       'task.index',
       'task.byType.show',
       'task.wschatShow',
+      'wschatConversation.source',
     ]);
     expect(result.starterLayoutSkipped).toEqual([
       'wschatCall.index',
@@ -323,7 +325,10 @@ describe('WschatBridgeStarterLayoutService', () => {
       actions: ACTIONS,
     });
 
-    expect(retried.starterLayoutChanged).toEqual(['task.wschatShow']);
+    expect(retried.starterLayoutChanged).toEqual([
+      'task.wschatShow',
+      'wschatConversation.source',
+    ]);
     expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
   });
 
@@ -351,7 +356,10 @@ describe('WschatBridgeStarterLayoutService', () => {
       actions: ACTIONS,
     });
 
-    expect(retried.starterLayoutChanged).toEqual(['visibilityFacts']);
+    expect(retried.starterLayoutChanged).toEqual([
+      'visibilityFacts',
+      'wschatConversation.source',
+    ]);
     expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
   });
 
@@ -385,7 +393,7 @@ describe('WschatBridgeStarterLayoutService', () => {
       locale: 'ru',
     });
     expect(retried.starterLayoutCreated).toEqual(['navigation.mail']);
-    expect(storedVersion).toBe(9);
+    expect(storedVersion).toBe(WSCHAT_BRIDGE_STARTER_LAYOUT_VERSION);
 
     // A company that deleted the item does not get it back
     mailNavigationService.apply.mockClear();

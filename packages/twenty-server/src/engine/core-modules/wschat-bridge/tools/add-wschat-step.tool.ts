@@ -100,6 +100,8 @@ Set the trigger first: a record "created"/"updated" event, a MANUAL trigger on o
 - "updated" must list settings.fields; do not add wschatImported there.
 - "created" on an object with wschatImported: filter wschatImported IS "false".
 - Client wrote: wschatConversation.updated, fields ["lastMessageAt"], filter lastMessageFrom IS ["CLIENT"] (same filter for wschatConversation.created). Closed successfully: fields ["state","outcomeTone"], state IS ["CLOSED"], outcomeTone IS ["SUCCESS"].
+- wschatConversation.created = a client's first message in a new conversation (also when they write after the old one was closed); later messages only update it.
+- Only certain numbers, accounts or websites: filter source IS ["C_100","C_96"] (type SELECT, any of them). The values are the options of field source: get_field_metadata with objectName "wschatConversation", match by label ("WhatsApp · 778443300"), skip archived ones, ask the user if unsure. A whole kind of channel: filter channel IS ["WIDGET"]. These hold for any workflow on wschatConversation, with or without a WSChat step.
 - Guard filters sit in AND groups: {"stepFilterGroups":[{"id":"<G>","logicalOperator":"AND"}],"stepFilters":[{"id":"<uuid>","type":"SELECT","stepOutputKey":"{{trigger.properties.after.lastMessageFrom}}","operand":"IS","value":"[\"CLIENT\"]","stepFilterGroupId":"<G>"}]}
 
 The CRM never gets message text: no step (CLASSIFY, AI_AGENT) can react to what a client wrote; say so. Leave the workflow a draft for the user to activate.`,

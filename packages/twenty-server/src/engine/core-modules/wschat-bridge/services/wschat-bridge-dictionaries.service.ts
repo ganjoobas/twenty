@@ -59,6 +59,10 @@ export class WschatBridgeDictionariesService {
       lists.push(['taskTypes', input.taskTypes]);
     }
 
+    if (isDefined(input.sources)) {
+      lists.push(['sources', input.sources]);
+    }
+
     // Everything is validated before the first migration
     for (const [dictionary, items] of lists) {
       const problem = findDictionaryItemsProblem({

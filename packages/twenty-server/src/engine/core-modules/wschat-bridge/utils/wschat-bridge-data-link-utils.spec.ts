@@ -165,6 +165,7 @@ describe('WSChat SELECT fields and the history flag', () => {
 
     expect(managedFields.map(({ name }) => name)).toEqual([
       'wschatType',
+      'source',
       'outcome',
       'outcome',
     ]);
