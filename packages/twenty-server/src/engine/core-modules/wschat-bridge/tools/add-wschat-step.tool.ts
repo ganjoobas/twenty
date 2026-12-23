@@ -99,8 +99,9 @@ const addWschatStepInputSchema = z.discriminatedUnion('action', [
 Set the trigger first: a record "created"/"updated" event, a MANUAL trigger on one record, or any trigger plus a FIND_RECORDS step passed as forEachRecordOf. Loops and history are refused:
 - "updated" must list settings.fields; do not add wschatImported there.
 - "created" on an object with wschatImported: filter wschatImported IS "false".
-- Client wrote: wschatConversation.updated, fields ["lastMessageAt"], filter lastMessageFrom IS ["CLIENT"] (same filter for wschatConversation.created). Closed successfully: fields ["state","outcomeTone"], state IS ["CLOSED"], outcomeTone IS ["SUCCESS"].
-- wschatConversation.created = a client's first message in a new conversation (also when they write after the old one was closed); later messages only update it.
+- Client wrote: wschatConversation.updated, fields ["lastMessageAt"], filter lastMessageFrom IS ["CLIENT"]. Closed successfully: fields ["state","outcomeTone"], state IS ["CLOSED"], outcomeTone IS ["SUCCESS"].
+- wschatConversation.created = a new conversation: a client wrote (also after the old one was closed) or an employee wrote first; later messages only update it. The record comes up to a minute later, when the robot may have answered already, so "a client started it" is filter lastMessageFrom IS ["CLIENT","ROBOT"]. Only a "message" step on created needs exactly ["CLIENT"]; tell the user it then skips conversations answered within that minute.
+- New client: also filter isNewClient IS "true" (type BOOLEAN; first conversation, no calls before). Without it a returning client counts too.
 - Only certain numbers, accounts or websites: filter source IS ["C_100","C_96"] (type SELECT, any of them). The values are the options of field source: get_field_metadata with objectName "wschatConversation", match by label ("WhatsApp · 778443300"), skip archived ones, ask the user if unsure. A whole kind of channel: filter channel IS ["WIDGET"]. These hold for any workflow on wschatConversation, with or without a WSChat step.
 - Guard filters sit in AND groups: {"stepFilterGroups":[{"id":"<G>","logicalOperator":"AND"}],"stepFilters":[{"id":"<uuid>","type":"SELECT","stepOutputKey":"{{trigger.properties.after.lastMessageFrom}}","operand":"IS","value":"[\"CLIENT\"]","stepFilterGroupId":"<G>"}]}
 

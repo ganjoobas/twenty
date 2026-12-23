@@ -1558,7 +1558,10 @@ is refused; a save whose cache refresh failed after commit counts as done.
   workspaces change only through an upgrade command.
 - The description also tells the model how to pick a certain number or website
   (`source`, option values from `get_field_metadata`) and what `created` means
-  for a conversation; it is in front of the model for any workflow.
+  for a conversation; it is in front of the model for any workflow. A record
+  reaches the CRM 25-60 s after the first message, so `lastMessageFrom` may
+  already be the robot: "a client started it" is `IS ["CLIENT","ROBOT"]`, and
+  a new client is `isNewClient IS true`. The message guard above stays strict.
 - The CRM gets no message text: the description tells the model to say that
   no step can react to what a client wrote, and to leave the workflow a draft.
 
